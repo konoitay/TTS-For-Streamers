@@ -8,7 +8,10 @@ A text-to-speech overlay for streamers, in English and Hebrew, that works with T
 - You choose who gets read: anyone using `!tts`, only mods and VIPs (plus people you pick), or every message. Settings, then "Who and what", has per-group control.
 - Reads Kick subs, gifted subs and Kicks, and Twitch bits and subs, automatically. StreamElements and Streamlabs tips are optional.
 - Detects Hebrew automatically: Hebrew messages switch to a Hebrew voice and show right to left.
-- English voices in British, American, Australian, Welsh, Indian, Irish and South African accents.
+- Voice providers: free online voices (no setup), browser voices (Edge has natural Hebrew Avri and Hila), Microsoft Azure (natural Hebrew, free key), Google Cloud (about 30 natural Hebrew voices, free key) and ElevenLabs (most human-sounding, key).
+- 10 card themes (Studio, Paper, Caption, Bubble, Lower third, Arcade, Holo, Sticker, Kick, Neon), 6 entrance animations, 6 positions, size, accent colour and a voice visualizer (bars, wave, line, dots, orb).
+- Celebrations for subs, gifted subs, Kicks, bits and tips: an alert pop-up with confetti, coins or gems and a sound.
+- A hands-on guided tour: press **How to use** and do each step in the real app.
 - Safety options: approve messages first, set a cooldown, cap the length, skip links and block words. Mods can type `!skip` in chat.
 
 ## Setup
