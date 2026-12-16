@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voicebox stream TTS</title>
+<meta name="claude:search" content="A text-to-speech control room for live streamers on Twitch and Kick, in English and Hebrew. The streamer chooses who gets read aloud (moderators, VIPs, subscribers, chosen people, everyone) and which events trigger it (bits, Kicks, tips from StreamElements or Streamlabs, subs), then adds it to OBS as a browser source. Sleek dark broadcast styling with an animated caption card, similar to donation alert and chat TTS widgets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1013;--panel:#16191e;--deep:#0b0d10;--line:#272b32;--ink:#eceef1;--soft:#9aa1ad;--acc:#e5484d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0;font-weight:600;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;font-weight:600;background:#1e2228}
+button:hover{background:#252a31}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri:hover{filter:brightness(1.1)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+input,select,textarea{font-size:16px;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input[type=color]{padding:4px;height:44px}
+textarea{resize:vertical;min-height:80px}
+label,.lab{font-size:13px;color:var(--soft);display:block;margin-bottom:5px;font-weight:500}
+small,.note{font-size:13px;color:var(--soft)}
+a{color:#fff}
+
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px max(3vw,16px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:36px;height:36px;border-radius:9px;background:var(--acc);display:grid;place-items:center}
+.brand h1{font-size:20px}
+.brand span{color:var(--soft);font-size:14px}
+.hbtn{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--soft)}
+.chip i{width:7px;height:7px;border-radius:50%;background:#4a505a}
+.chip.on{color:var(--ink)}.chip.on i{background:#3dd68c}
+.chip.err i{background:var(--acc)}
+
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;padding:18px max(3vw,16px) 40px;max-width:1480px;margin:0 auto}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:18px;align-content:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel>h2{font-size:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.panel>h2 small{font-family:Inter,sans-serif;font-weight:500}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 140px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.sp{margin-top:12px}
+
+/* stage */
+.stage{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:1px solid var(--line);
+  background:radial-gradient(120% 90% at 75% 20%,#2b3442 0,#151a22 55%,#0b0e13 100%)}
+.stage::before{content:"";position:absolute;inset:0;background:linear-gradient(#ffffff06 1px,transparent 1px) 0 0/100% 48px,linear-gradient(90deg,#ffffff06 1px,transparent 1px) 0 0/48px 100%}
+.stage .ph{position:absolute;top:16px;left:18px;font-size:13px;color:#ffffff66;display:flex;gap:8px;align-items:center}
+.stage .ph b{background:var(--acc);color:#fff;font-size:11px;padding:2px 6px;border-radius:4px}
+.stage.green{background:#00ff00}.stage.green::before,.stage.green .ph,.stage.clear .ph,.stage.clear::before{display:none}
+.stage.clear{background:repeating-conic-gradient(#ffffff0d 0 25%,transparent 0 50%) 0 0/22px 22px}
+
+.tcard{--a:var(--acc);position:absolute;left:4%;bottom:7%;width:min(92%,760px);padding:16px 20px 18px;border-radius:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;
+  background:rgba(12,14,18,.9);color:#fff;box-shadow:0 20px 50px #0008;border:1px solid #ffffff14;
+  opacity:0;transform:translateY(14px);transition:opacity .35s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+.tcard.show{opacity:1;transform:none}
+.pos-bc .tcard{left:50%;translate:-50% 0}
+.pos-tl .tcard{bottom:auto;top:7%}
+.sty-solid .tcard{background:#fff;color:#111418;border-color:transparent}
+.sty-minimal .tcard{background:none;border:0;box-shadow:none;text-shadow:0 2px 12px #000,0 1px 2px #000}
+.mono{grid-row:span 2;width:40px;height:40px;border-radius:10px;background:var(--a);display:grid;place-items:center;font:700 17px "Inter Tight",sans-serif;color:#fff;position:relative;align-self:start;margin-top:2px}
+.sty-minimal .mono{display:none}
+.mono i{position:absolute;inset:-1px;border-radius:11px;border:2px solid var(--a);opacity:0}
+.speaking .mono i{animation:ring 1.8s ease-out infinite}
+@keyframes ring{from{transform:scale(1);opacity:.7}to{transform:scale(1.5);opacity:0}}
+.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.who b{font-weight:600}
+.who .src{display:inline-flex;align-items:center;gap:5px;font-size:12px;opacity:.6}
+.who .amt{font-size:12px;font-weight:700;color:#fff;background:var(--a);padding:1px 8px;border-radius:999px}
+.msg{margin:2px 0 0;font:600 clamp(17px,2.2vw,26px)/1.3 "Inter Tight",Inter,sans-serif;letter-spacing:-.005em}
+.msg span{opacity:.38;transition:opacity .15s}
+.msg span.done,.msg span.now{opacity:1}
+.msg span.now{color:var(--a)}
+.sty-minimal .msg span.now{color:#fff;text-decoration:underline 3px var(--a);text-underline-offset:5px}
+.eq{position:absolute;top:18px;right:20px;display:flex;gap:3px;height:14px;align-items:end}
+.eq i{width:3px;height:25%;border-radius:2px;background:var(--a)}
+.speaking .eq i{animation:eq .8s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.55s}.eq i:nth-child(4){animation-delay:-.15s}
+@keyframes eq{from{height:20%}to{height:100%}}
+.bar{position:absolute;left:20px;right:20px;bottom:0;height:2px;overflow:hidden;border-radius:2px}
+.sty-minimal .bar{display:none}
+.bar i{display:block;height:100%;width:0;background:var(--a);transition:width .25s linear}
+
+/* overlay */
+body.ov header,body.ov .side,body.ov .compose,body.ov .tips{display:none}
+body.ov{background:transparent}
+body.ov main{display:block;padding:0;max-width:none;height:100%}
+body.ov .col{height:100%}
+body.ov .stage{aspect-ratio:auto;height:100vh;border:0;border-radius:0}
+body.obs .stage{background:transparent}body.obs .stage::before,body.obs .ph{display:none}
+.exit{position:fixed;top:12px;right:12px;z-index:9;display:none;opacity:0;transition:opacity .2s}
+body.ov:not(.obs) .exit{display:block}
+body.ov:hover .exit,.exit:focus-visible{opacity:1}
+
+/* compose */
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.presets button{font-weight:500;font-size:13px;min-height:36px;border-radius:999px;padding:0 12px}
+
+/* queue */
+.ctrl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.q{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.q li{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:9px 11px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:center}
+.q li.cur{border-color:var(--acc)}
+.q .t{overflow-wrap:anywhere;font-size:14px}
+.q .m{font-size:12.5px;color:var(--soft)}
+.q .m b{color:var(--ink);font-weight:600}
+.q .acts{grid-row:span 2;display:flex;gap:6px}
+.q .acts button{min-height:34px;padding:0 10px;font-size:13px}
+.q .wait{color:#f5b85c}
+.q .empty{background:none;border:0;padding:4px 0;color:var(--soft);display:block}
+.count{font:600 12px Inter,sans-serif;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+
+/* rules */
+.rules{display:grid;gap:8px}
+.rule{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2.2fr);gap:10px;align-items:center}
+.rule>span{font-size:14px}
+.seg{display:flex;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;background:transparent;border:0;min-height:36px;font-size:13px;font-weight:500;padding:0 6px;color:var(--soft)}
+.seg button.on{background:#2a2f37;color:var(--ink)}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr) 110px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ev:first-of-type{border-top:0}
+.ev input[type=number]{padding:8px 10px}
+.tog{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;color:var(--ink);font-size:14px;margin:0}
+.tog input,.ev input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);flex:none}
+input[type=range]{padding:0;accent-color:var(--acc);height:28px;border:0;background:none}
+details{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
+details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center;font-size:14px}
+.tips ol{margin:4px 0 0;padding-left:20px;color:var(--soft)}
+.tips li{margin-bottom:7px}
+.tips b{color:var(--ink);font-weight:600}
+.tips h3{font-size:14px;margin:14px 0 4px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,200%);visibility:hidden;background:#fff;color:#111;font-weight:600;font-size:14px;padding:11px 16px;border-radius:10px;transition:transform .3s;z-index:20;max-width:90vw}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* v3 */
+header{position:sticky;top:0;z-index:5;background:#0e1013e6}
+.chip{background:none;min-height:34px;font-weight:500}
+.chip:hover{background:#1a1e24}
+.brand h1{font-size:22px}
+main{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}
+.stage{box-shadow:0 30px 80px -30px #000}
+.glow{position:absolute;border-radius:50%;pointer-events:none;opacity:.55}
+.g1{width:70%;aspect-ratio:1;left:-15%;top:-40%;background:radial-gradient(circle,var(--a,#e5484d) 0,transparent 62%);opacity:.22;animation:drift 18s ease-in-out infinite alternate}
+.g2{width:60%;aspect-ratio:1;right:-10%;bottom:-45%;background:radial-gradient(circle,#3b6cff 0,transparent 62%);opacity:.2;animation:drift 22s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(12%,10%)}}
+.stage.green .glow,.stage.clear .glow,body.obs .glow,.stage.green .idle,.stage.clear .idle,body.obs .idle{display:none}
+.idle{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;color:#ffffff80;font-size:14px;transition:opacity .4s}
+.idle.hide{opacity:0}
+.wave{display:flex;gap:5px;align-items:center;height:40px}
+.wave i{width:5px;height:30%;border-radius:3px;background:#ffffff50;animation:eq 1.4s ease-in-out infinite alternate}
+.wave i:nth-child(2n){animation-delay:-.5s}.wave i:nth-child(3n){animation-delay:-.9s}.wave i:nth-child(4){animation-delay:-.2s}
+.ovb{position:absolute;top:10px;right:10px;min-height:36px;font-size:13px;background:#0008;border-color:#ffffff22}
+body.ov .ovb{display:none}
+.speaking .tcard{box-shadow:0 20px 50px #0008,0 0 0 1px color-mix(in srgb,var(--a) 45%,transparent),0 0 60px -10px color-mix(in srgb,var(--a) 55%,transparent)}
+.sty-minimal.speaking .tcard{box-shadow:none}
+
+.compose{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.say{display:flex;gap:8px;align-items:stretch}
+.say textarea{flex:1;min-height:48px;resize:none;border:0;background:var(--deep);font-size:16px;padding:13px 14px}
+.say button{flex:none}
+.presets{margin-top:10px}
+details.more{border:0;margin-top:6px;padding:0}
+details.more summary{font-weight:500;color:var(--soft);font-size:13px;min-height:36px;gap:8px}
+.more .row>*{flex:1 1 160px}
+
+.pick{display:grid;gap:8px}
+.pick button{display:grid;text-align:left;gap:1px;padding:11px 14px;min-height:56px;border-radius:12px;background:var(--deep);font-weight:500}
+.pick button b{font-weight:600;font-size:14.5px}
+.pick button span{font-size:12.5px;color:var(--soft)}
+.pick button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--deep))}
+button.link{background:none;border:0;min-height:0;padding:0;color:var(--ink);text-decoration:underline;font-weight:500;font-size:13px}
+
+.scrim{position:fixed;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:31;transform:translateX(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:0 20px 30px}
+.drawer.on{transform:none}
+.dhead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--panel);padding:16px 0 10px;z-index:1}
+.dhead h2{font-size:18px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;position:sticky;top:62px;background:var(--panel);z-index:1;overflow-x:auto}
+.tabs button{background:none;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--soft);font-weight:500;padding:0 10px;flex:none}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.tab{display:none}.tab.on{display:block}
+.tab .lab.sp{margin-top:14px}
+.rule{grid-template-columns:minmax(90px,1fr) minmax(0,2fr)}
+body.ov .drawer,body.ov .scrim{display:none}
+
+.modal{position:fixed;inset:0;z-index:40;background:#000b;display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{position:relative;width:min(820px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);box-shadow:0 40px 100px #000}
+@media(max-width:700px){.mbox{grid-template-columns:minmax(0,1fr)}.mart{min-height:200px}}
+.mart{position:relative;background:radial-gradient(90% 90% at 30% 20%,#2b3442,#0b0e13);display:grid;place-items:center;padding:24px;min-height:320px;overflow:hidden}
+.mtxt{padding:28px 26px 22px;display:flex;flex-direction:column}
+.mtxt h2{font-size:clamp(22px,3vw,28px);margin:14px 0 10px}
+.mtxt p{color:var(--soft);margin:0 0 20px;flex:1}
+.mtxt p b{color:var(--ink);font-weight:600}
+.dots{display:flex;gap:6px}
+.dots i{width:22px;height:4px;border-radius:2px;background:var(--line)}
+.dots i.on{background:var(--acc)}
+.mbtn{display:flex;gap:8px;flex-wrap:wrap}
+.mbtn button{flex:1 1 auto}
+.mx{position:absolute;top:12px;right:12px;min-height:34px;font-size:13px;background:#0006}
+/* tutorial art */
+.mock{width:min(300px,100%);background:#16191e;border:1px solid #ffffff1a;border-radius:14px;padding:14px;display:grid;gap:10px;box-shadow:0 20px 40px #0008;font-size:13px}
+.mock .in{background:#0b0d10;border:1px solid #272b32;border-radius:8px;padding:9px 10px;color:#9aa1ad}
+.mock .in b{color:#fff;font-weight:500}
+.mock .bt{background:var(--acc);color:#fff;border-radius:8px;padding:9px;text-align:center;font-weight:600}
+.mock .op{border:1px solid #272b32;border-radius:8px;padding:8px 10px}
+.mock .op.on{border-color:var(--acc);background:#e5484d1f}
+.mock .t{color:#9aa1ad;font-size:12px}
+.mock .chat{display:grid;gap:6px}
+.mock .chat span{background:#0b0d10;border-radius:8px;padding:6px 9px}
+.mock .chat em{font-style:normal;color:var(--acc);font-weight:600}
+.tick{display:flex;gap:8px;align-items:center}
+.tick i{width:16px;height:16px;border-radius:4px;background:var(--acc);display:grid;place-items:center}
+.cursor{position:absolute;width:22px;height:22px;animation:tap 2.4s ease-in-out infinite}
+@keyframes tap{0%,100%{transform:translate(30px,30px)}50%{transform:translate(0,0)}60%{transform:translate(0,0) scale(.85)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 9v6M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></div>
+    <h1>Voicebox</h1>
+  </div>
+  <div class="hbtn">
+    <button class="chip" id="chipTw" data-open="connect"><i></i> Twitch</button>
+    <button class="chip" id="chipKk" data-open="connect"><i></i> Kick</button>
+    <button class="chip" id="chipTp" data-open="connect"><i></i> Tips</button>
+    <button id="tutBtn">How to use</button>
+    <button id="setBtn" data-open="connect">Settings</button>
+    <button class="pri" id="obsBtn">Copy OBS link</button>
+  </div>
+</header>
+
+<main>
+  <div class="col">
+    <div class="stage" id="stage">
+      <div class="glow g1"></div><div class="glow g2"></div>
+      <div class="ph"><b>LIVE</b>Overlay preview</div>
+      <div class="idle" id="idle"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="idleTxt">Waiting for messages</span></div>
+      <button class="ovb" id="ovBtn" title="Full screen preview">Full screen</button>
+      <div class="tcard" id="card">
+        <div class="mono" id="mono"><span>?</span><i></i></div>
+        <div class="who"><b id="cName">Name</b><span class="amt" id="cAmt" hidden></span><span class="src" id="cSrc"></span></div>
+        <p class="msg" id="cMsg"></p>
+        <div class="eq"><i></i><i></i><i></i><i></i></div>
+        <div class="bar"><i id="cBar"></i></div>
+      </div>
+    </div>
+
+    <section class="compose">
+      <div class="say">
+        <textarea id="inText" rows="1" placeholder="Type something for the voice to read out loud…"></textarea>
+        <button class="pri" id="nowBtn">Say it</button>
+        <button id="sendBtn" title="Add to the end of the queue">Queue</button>
+      </div>
+      <div class="presets" id="presets"></div>
+      <details class="more"><summary>Send as someone else <small id="cc">0 / 200</small></summary>
+        <div class="row sp">
+          <div><label for="inName">Name on card</label><input id="inName" value="Streamer" maxlength="25"></div>
+          <div><label for="inAmt">Amount (optional)</label><input id="inAmt" placeholder="$5"></div>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <div class="col side">
+    <section class="panel qpanel">
+      <h2>Up next <span class="count" id="qCount">0</span></h2>
+      <div class="ctrl">
+        <button class="pri" id="playBtn">Start</button>
+        <button id="skipBtn">Skip</button>
+        <button id="clearBtn">Clear</button>
+      </div>
+      <ul class="q" id="queue"></ul>
+      <p class="note" id="sampleNote">These are sample messages. Press Start to hear them.</p>
+      <details><summary>Recently read</summary><ul class="q" id="hist"></ul></details>
+    </section>
+
+    <section class="panel quick">
+      <h2>Who gets read</h2>
+      <div class="pick" id="whoSeg">
+        <button data-v="cmd"><b>Anyone using !tts</b><span>Mods and you always</span></button>
+        <button data-v="trusted"><b>Mods and VIPs only</b><span>Plus people you choose</span></button>
+        <button data-v="all"><b>Every message</b><span>For small chats</span></button>
+      </div>
+      <p class="note sp">Bits, Kicks and tips are always read. <button class="link" data-open="who">Fine-tune</button></p>
+    </section>
+  </div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Settings">
+  <div class="dhead"><h2>Settings</h2><button id="closeSet" aria-label="Close settings">Close</button></div>
+  <div class="tabs" id="tabs"><button data-t="connect">Connect</button><button data-t="who">Who and what</button><button data-t="voice">Voice</button><button data-t="look">Look</button></div>
+
+  <div class="tab" data-t="connect">
+    <p class="note" id="netNote" hidden>This preview can't reach chat. Open the <b>voicebox.html</b> file in Chrome to connect for real.</p>
+    <div class="row"><div><label for="twitch">Twitch channel</label><input id="twitch" placeholder="yourchannel" autocomplete="off"></div><button id="twBtn" style="flex:0 0 auto">Connect</button></div>
+    <div class="row sp"><div><label for="kick">Kick channel</label><input id="kick" placeholder="yourchannel" autocomplete="off"></div><button id="kkBtn" style="flex:0 0 auto">Connect</button></div>
+    <p class="note" id="kickHelp" hidden>Couldn't find the chatroom automatically. Open <a id="kickLink" href="https://kick.com/" target="_blank" rel="noopener">your channel's info page</a>, find <b>"chatroom":{"id":</b> and paste the number below.</p>
+    <div class="sp"><p class="note" style="margin:14px 0 0">Subs, gifted subs and Kicks on Kick, and bits and subs on Twitch, are picked up automatically once chat is connected. Nothing else to set up.</p></div><div class="sp"><span class="lab">Tips from StreamElements or Streamlabs (optional)</span><div class="seg" id="tipProv"><button data-v="none">None</button><button data-v="se">StreamElements</button><button data-v="sl">Streamlabs</button></div></div>
+    <div class="row sp" id="tokRow"><div><label for="tipTok" id="tokLab">Token</label><input id="tipTok" type="password" autocomplete="off"></div><button id="tpBtn" style="flex:0 0 auto">Connect</button></div>
+    <p class="note" id="tokHelp"></p>
+    <label class="tog sp"><input type="checkbox" id="autoConn"> Connect automatically when opened</label>
+    <details><summary>Advanced</summary><div class="sp"><label for="kickId">Kick chatroom ID</label><input id="kickId" inputmode="numeric" placeholder="found automatically"></div></details>
+  </div>
+
+  <div class="tab" data-t="who">
+    <span class="lab">Chat messages</span>
+    <div class="rules" id="rules"></div>
+    <div class="sp"><label for="chosenList">Chosen people (usernames, comma separated)</label><input id="chosenList" placeholder="friend1, editor_bob"></div>
+    <div class="grid2 sp"><div><label for="cmd">Command</label><input id="cmd"></div><div><label for="cool">Cooldown per person (sec)</label><input id="cool" type="number" min="0" max="600"></div></div>
+    <label class="tog sp"><input type="checkbox" id="approve"> Let me approve chat messages first</label>
+    <span class="lab sp" style="margin-top:16px">Events</span>
+    <div id="events"></div>
+    <label class="tog"><input type="checkbox" id="readEmpty"> Announce events that have no message</label>
+  </div>
+
+  <div class="tab" data-t="voice">
+    <span class="lab">Voice type</span>
+    <div class="seg" id="engSeg"><button data-v="se">Online voices (OBS)</button><button data-v="browser">Browser voices</button></div>
+    <p class="note" id="engNote"></p>
+    <div class="sp" id="bvRow"><label for="voice">English voice</label><select id="voice"></select>
+      <label for="heVoice" style="margin-top:12px">Hebrew voice</label><select id="heVoice"></select></div>
+    <div class="sp" id="svRow"><label for="seVoice">English voice</label><select id="seVoice"></select>
+      <label for="seHe" style="margin-top:12px">Hebrew voice</label><select id="seHe"><option value="g:iw">Google Hebrew</option></select></div>
+    <label class="tog sp"><input type="checkbox" id="autoHe"> Use the Hebrew voice for Hebrew messages</label>
+    <div class="grid2 sp">
+      <div><label for="rate">Speed <span id="rateV"></span></label><input type="range" id="rate" min="0.5" max="2" step="0.05"></div>
+      <div><label for="vol">Volume <span id="volV"></span></label><input type="range" id="vol" min="0" max="1" step="0.05"></div>
+      <div><label for="pitch">Pitch <span id="pitchV"></span></label><input type="range" id="pitch" min="0" max="2" step="0.05"></div>
+    </div>
+    <div class="row sp"><button id="testBtn">Test English</button><button id="testHe">Test Hebrew</button></div>
+    <label class="tog sp"><input type="checkbox" id="randomVoice"> Give each chatter their own voice</label>
+    <label class="tog"><input type="checkbox" id="readName"> Say who sent it first</label>
+  </div>
+
+  <div class="tab" data-t="look">
+    <span class="lab">Card style</span><div class="seg" id="stySeg"><button data-v="glass">Dark</button><button data-v="solid">Light</button><button data-v="minimal">Text only</button></div>
+    <span class="lab sp">Position</span><div class="seg" id="posSeg"><button data-v="bl">Bottom left</button><button data-v="bc">Bottom center</button><button data-v="tl">Top left</button></div>
+    <div class="grid2 sp">
+      <div><label for="accent">Accent colour</label><input type="color" id="accent"></div>
+      <div><label for="hold">Card stays (sec)</label><input id="hold" type="number" min="0" max="20" step="0.5"></div>
+    </div>
+    <span class="lab sp">Preview background</span><div class="seg" id="bgSeg"><button data-v="scene">Scene</button><button data-v="green">Green screen</button><button data-v="clear">Clear</button></div>
+    <span class="lab sp" style="margin-top:16px">Safety</span>
+    <div class="grid2"><div><label for="maxLen">Max characters</label><input id="maxLen" type="number" min="20" max="500"></div><div><label for="banned">Blocked words</label><input id="banned" placeholder="word1, word2"></div></div>
+    <label class="tog sp"><input type="checkbox" id="stripLinks"> Don't read links</label>
+  </div>
+</aside>
+
+<div class="modal" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutTitle" hidden>
+  <div class="mbox">
+    <div class="mart" id="tutArt"></div>
+    <div class="mtxt">
+      <div class="dots" id="tutDots"></div>
+      <h2 id="tutTitle"></h2>
+      <p id="tutBody"></p>
+      <div class="mbtn"><button id="tutBack">Back</button><button id="tutDo"></button><button class="pri" id="tutNext">Next</button></div>
+    </div>
+    <button class="mx" id="tutClose" aria-label="Close tutorial">Skip</button>
+  </div>
+</div>
+
+<button class="exit" id="exitBtn">Exit preview (Esc)</button>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const synth=window.speechSynthesis||null;
+const KEY='voicebox.v2';
+const ROLES=[['broadcaster','You'],['mod','Moderators'],['vip','VIPs'],['sub','Subscribers'],['chosen','Chosen people'],['everyone','Everyone else']];
+const EVENTS=[['bits','Twitch bits','Minimum bits'],['kicks','Kick Kicks','Minimum Kicks'],['tips','Tips and donations','Minimum amount'],['subs','Subs and resubs','']];
+const OV=[['British',[['Brian','Brian, man'],['Amy','Amy, woman'],['Emma','Emma, woman'],['g:en-GB','Google UK']]],
+ ['American',[['Matthew','Matthew, man'],['Joey','Joey, man'],['Justin','Justin, boy'],['Joanna','Joanna, woman'],['Kendra','Kendra, woman'],['Kimberly','Kimberly, woman'],['Salli','Salli, woman'],['Ivy','Ivy, girl'],['g:en-US','Google US']]],
+ ['Australian',[['Russell','Russell, man'],['Nicole','Nicole, woman'],['g:en-AU','Google Australia']]],
+ ['Other accents',[['Geraint','Geraint, Welsh man'],['Raveena','Raveena, Indian woman'],['g:en-IN','Google India'],['g:en-IE','Google Ireland'],['g:en-ZA','Google South Africa']]]];
+const SEV=OV.flatMap(g=>g[1].map(x=>x[0]));
+const isHe=t=>(String(t).match(/[\u0590-\u05FF]/g)||[]).length>(String(t).match(/[A-Za-z]/g)||[]).length;
+const D={engine:(location.protocol==='file:'?'se':'browser'),voice:'',heVoice:'',seVoice:'Brian',seHe:'g:iw',autoHe:true,rate:1,pitch:1,vol:1,randomVoice:false,readName:true,
+  broadcaster:'all',mod:'all',vip:'cmd',sub:'cmd',chosen:'all',everyone:'cmd',chosenList:'',cmd:'!tts',cool:0,approve:false,
+  bitsOn:true,bitsMin:100,kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
+  twitch:'',kick:'',kickId:'',kickChan:'',tipProv:'none',tipTok:'',autoConn:true,
+  style:'glass',pos:'bl',accent:'#e5484d',bg:'scene',maxLen:200,hold:2.5,banned:'',stripLinks:true};
+let S={...D};
+try{S={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+let OBS=false;
+try{const p=new URLSearchParams(location.search).get('obs');if(p){S={...D,...JSON.parse(decodeURIComponent(escape(atob(p))))};OBS=true}}catch(e){}
+const canNet=location.protocol==='file:'||OBS||/^https?:\/\/(localhost|127\.)/.test(location.href);
+const save=()=>{if(OBS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+let seBroken=false,Q=[],H=[],cur=null,paused=!OBS,voices=[],seq=0,token=0,hideT=0,fallT=0,guardT=0,audio=null;
+const lastSaid={};
+
+const toastEl=$('toast');let toastT=0;
+const toast=m=>{if(OBS)return;toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),3800)};
+
+/* ---------- voices ---------- */
+function loadVoices(){
+  if(!synth){$('voice').innerHTML='<option>Not available in this browser</option>';return}
+  voices=synth.getVoices();if(!voices.length)return;
+  const sorted=[...voices].sort((a,b)=>(b.lang.startsWith('en')-a.lang.startsWith('en'))||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));
+  let dn=null;try{dn=new Intl.DisplayNames(['en'],{type:'language'})}catch(e){}
+  const nm=l=>{try{return dn?dn.of(l.replace('_','-')):l}catch(e){return l}};
+  const groups={};for(const v of sorted){const g=nm(v.lang);(groups[g]=groups[g]||[]).push(v)}
+  $('voice').innerHTML=Object.entries(groups).map(([g,vs])=>`<optgroup label="${esc(g)}">${vs.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name.replace(/^(Microsoft|Google) /,'').replace(/ - [^-]+$/,''))}</option>`).join('')}</optgroup>`).join('');
+  const he=voices.filter(v=>/^(he|iw)/i.test(v.lang));
+  $('heVoice').innerHTML=he.length?he.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}</option>`).join(''):'<option value="">None on this computer. Edge has Hebrew voices.</option>';
+  if(he.length&&!he.some(v=>v.voiceURI===S.heVoice))S.heVoice=he[0].voiceURI;
+  $('heVoice').value=S.heVoice;
+  if(!voices.some(v=>v.voiceURI===S.voice)){const d=sorted.find(v=>v.lang.startsWith('en')&&v.default)||sorted.find(v=>v.lang.startsWith('en'))||sorted[0];S.voice=d.voiceURI}
+  $('voice').value=S.voice;
+}
+$('seVoice').innerHTML=OV.map(([g,vs])=>`<optgroup label="${g}">${vs.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</optgroup>`).join('');
+if(synth){loadVoices();synth.addEventListener?.('voiceschanged',loadVoices)}
+const hash=s=>{let h=0;for(const c of String(s).toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;return h};
+function browserVoice(name,he){
+  if(he)return voices.find(v=>v.voiceURI===S.heVoice)||voices.find(v=>/^(he|iw)/i.test(v.lang))||null;
+  if(S.randomVoice&&name){const base=(voices.find(v=>v.voiceURI===S.voice)||{lang:'en'}).lang.slice(0,2);
+    const pool=voices.filter(v=>v.lang.startsWith(base));if(pool.length)return pool[hash(name)%pool.length]}
+  return voices.find(v=>v.voiceURI===S.voice)||null;
+}
+const seVoice=(name,he)=>he?S.seHe:S.randomVoice&&name?SEV[hash(name)%SEV.length]:S.seVoice;
+const onlineUrl=(v,t)=>v.startsWith('g:')?'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+v.slice(2)+'&q='+encodeURIComponent(t.slice(0,200)):'https://api.streamelements.com/kappa/v2/speech?voice='+encodeURIComponent(v)+'&text='+encodeURIComponent(t);
+
+/* ---------- cleaning and rules ---------- */
+function clean(t){
+  t=String(t||'').replace(/\s+/g,' ').trim();
+  if(S.stripLinks)t=t.replace(/\b(https?:\/\/|www\.)\S+/gi,'link');
+  for(const w of S.banned.split(',').map(w=>w.trim()).filter(Boolean))t=t.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'beep');
+  t=t.replace(/(.)\1{5,}/g,'$1$1$1');
+  if(t.length>S.maxLen)t=t.slice(0,S.maxLen).replace(/\s\S*$/,'')+'…';
+  return t;
+}
+const rank={off:0,cmd:1,all:2};
+function chatDecision(user,roles,text){
+  const chosen=S.chosenList.toLowerCase().split(',').map(s=>s.trim().replace(/^@/,'')).filter(Boolean);
+  const r=[...roles,'everyone'];if(chosen.includes(user.toLowerCase()))r.push('chosen');
+  let best='off';for(const x of r)if(rank[S[x]]>rank[best])best=S[x];
+  const c=S.cmd.trim().toLowerCase(),lt=text.toLowerCase();
+  const hasCmd=!!c&&(lt===c||lt.startsWith(c+' '));
+  if(best==='off'||best==='cmd'&&!hasCmd)return null;
+  if(S.cool>0&&!roles.includes('broadcaster')){const k=user.toLowerCase(),n=Date.now();if(lastSaid[k]&&n-lastSaid[k]<S.cool*1000)return null;lastSaid[k]=n}
+  return hasCmd?text.slice(c.length).trim():text;
+}
+function chat(src,user,roles,text){
+  if(roles.some(r=>r==='broadcaster'||r==='mod')&&/^!skip\b/i.test(text))return skip();
+  const t=chatDecision(user,roles,text);if(t)add({name:user,text:t,src,chat:true});
+}
+function event(kind,o){
+  if(!S[kind+'On'])return;
+  if(kind!=='subs'&&(+o.value||0)<+S[kind+'Min'])return;
+  let text=o.text||'',announce=false;
+  if(!clean(text)){if(!S.readEmpty)return;text=o.announce;announce=true}
+  add({name:o.name,text,amt:o.amt,src:o.src,announce});
+}
+
+/* ---------- queue ---------- */
+function add(o,front){
+  const text=clean(o.text);if(!text)return;
+  const it={id:++seq,name:String(o.name||'Anonymous').slice(0,25),text,amt:o.amt||'',src:o.src||'Manual',ok:!(S.approve&&o.chat),sample:!!o.sample,announce:!!o.announce,he:S.autoHe&&isHe(text)};
+  front?Q.unshift(it):Q.push(it);
+  render();pump();
+}
+function render(){
+  if(OBS)return;
+  $('qCount').textContent=Q.length+(cur?1:0);
+  const row=(it,isCur)=>`<li class="${isCur?'cur':''}"><span class="m"><b>${esc(it.name)}</b>${it.amt?' · '+esc(it.amt):''} · ${isCur?'reading now':it.ok?esc(it.src):'<span class="wait">waiting for approval</span>'}</span>
+    <span class="acts">${isCur?'':(it.ok?'':`<button class="pri" data-a="ok" data-id="${it.id}">Approve</button>`)+`<button data-a="rm" data-id="${it.id}">Remove</button>`}</span>
+    <span class="t">${esc(it.text)}</span></li>`;
+  $('queue').innerHTML=(cur?row(cur,true):'')+Q.map(it=>row(it,false)).join('')||'<li class="empty">Nothing queued. Chat, tips and your own messages land here.</li>';
+  $('hist').innerHTML=H.map(it=>`<li><span class="m"><b>${esc(it.name)}</b> · ${esc(it.src)}</span><span class="acts"><button data-a="re" data-id="${it.id}">Replay</button></span><span class="t">${esc(it.text)}</span></li>`).join('')||'<li class="empty">Nothing yet.</li>';
+  $('playBtn').textContent=paused?(H.length||cur?'Resume':'Start'):'Pause';
+  $('sampleNote').hidden=!Q.some(i=>i.sample);
+}
+function pump(){
+  if(cur||paused)return;
+  const i=Q.findIndex(x=>x.ok);if(i<0)return;
+  const [it]=Q.splice(i,1);play(it);
+}
+
+/* ---------- card ---------- */
+const ICON={Twitch:'<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M4 2 2 6v14h5v3h3l3-3h4l5-5V2H4zm16 12-3 3h-5l-3 3v-3H5V4h15v10zM15 7h2v5h-2zm-5 0h2v5h-2z"/></svg>',
+  Kick:'<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h6v5h2V6h2V4h2V3h6v6h-2v2h-2v2h2v2h2v6h-6v-1h-2v-2h-2v-2H9v5H3z"/></svg>',
+  Tip:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg>'};
+let words=[];
+function showCard(it){
+  clearTimeout(hideT);
+  $('cName').textContent=it.name;
+  $('mono').firstChild.textContent=(it.name.trim()[0]||'?').toUpperCase();
+  $('cAmt').hidden=!it.amt;$('cAmt').textContent=it.amt;
+  const k=Object.keys(ICON).find(k=>it.src.startsWith(k));
+  $('cSrc').innerHTML=it.src==='Manual'?'':(k?ICON[k]:'')+esc(it.src);
+  words=[];const re=/\S+/g;let m;while(m=re.exec(it.text))words.push({s:m.index,e:m.index+m[0].length});
+  $('cMsg').dir=it.he?'rtl':'ltr';
+  $('cMsg').innerHTML=words.map(w=>`<span>${esc(it.text.slice(w.s,w.e))}</span> `).join('');
+  $('cBar').style.width='0';
+  $('card').classList.add('show');$('idle').classList.add('hide');
+}
+function mark(n){
+  const sp=$('cMsg').children;
+  for(let i=0;i<sp.length;i++)sp[i].className=i<n?'done':i===n?'now':'';
+  $('cBar').style.width=(words.length?Math.max(0,Math.min(100,(n+1)/words.length*100)):100)+'%';
+}
+
+/* ---------- speech ---------- */
+function prefixFor(it){
+  if(!S.readName||it.announce||it.src==='Manual'&&it.name==='Streamer'||it.name==='Voice test')return '';
+  if(it.he)return it.amt?`${it.amt} מ${it.name}: `:`הודעה מ${it.name}: `;
+  return it.amt?`${it.name} sent ${it.amt}: `:`${it.name} says: `;
+}
+function play(it){
+  cur=it;render();showCard(it);
+  const my=++token,pre=prefixFor(it),full=pre+it.text;
+  const end=()=>{if(my!==token)return;token++;finish()};
+  clearTimeout(guardT);
+  guardT=setTimeout(end,full.split(' ').length*60000/(110*S.rate)+9000);
+  const start=()=>{if(my===token)$('stage').classList.add('speaking')};
+  if(S.engine==='se'&&!seBroken){
+    const a=audio=new Audio(onlineUrl(seVoice(it.name,it.he),full));
+    a.volume=+S.vol;a.playbackRate=Math.min(2,Math.max(.5,+S.rate));a.preservesPitch=true;
+    const pf=pre.length/full.length,cum=[];let tot=0;for(const w of words){tot+=w.e-w.s+1;cum.push(tot)}
+    a.ontimeupdate=()=>{if(my!==token||!a.duration)return;const f=(a.currentTime/a.duration-pf)/(1-pf);if(f<0)return;
+      const n=cum.findIndex(c=>c/tot>=f);mark(n<0?words.length-1:n)};
+    a.onplaying=start;a.onended=end;
+    const fb=()=>{if(my!==token||audio!==a)return;audio=null;if(!seBroken){seBroken=true;toast('Online voices can\u2019t play in this preview, so a browser voice is used here.')}speakBrowser(it,pre,my,end,start)};
+    a.onerror=fb;a.play().catch(fb);
+  } else speakBrowser(it,pre,my,end,start);
+}
+function speakBrowser(it,pre,my,end,start){
+  if(!synth||OBS&&!synth.getVoices().length)return setTimeout(end,1500);
+  const u=new SpeechSynthesisUtterance(pre+it.text);
+  const v=browserVoice(it.name,it.he);if(v){u.voice=v;u.lang=v.lang}else if(it.he)u.lang='he-IL';
+  u.rate=+S.rate;u.pitch=+S.pitch;u.volume=+S.vol;
+  let got=false,last=-1;
+  u.onboundary=e=>{if(my!==token||e.name&&e.name!=='word')return;got=true;clearInterval(fallT);
+    const c=e.charIndex-pre.length;if(c<0)return;const n=words.findIndex(w=>c<w.e);if(n>last){last=n;mark(n)}};
+  u.onstart=()=>{start();setTimeout(()=>{if(my!==token||got)return;const per=60000/(170*u.rate);let n=0;mark(0);
+    fallT=setInterval(()=>{n++;if(n>=words.length)return clearInterval(fallT);mark(n)},per)},Math.max(250,pre.split(' ').length*60000/(170*u.rate)))};
+  u.onend=end;u.onerror=end;
+  synth.cancel();synth.speak(u);
+}
+function finish(){
+  clearInterval(fallT);clearTimeout(guardT);
+  if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}
+  $('stage').classList.remove('speaking');mark(words.length);
+  if(cur){H.unshift(cur);H=H.slice(0,25)}
+  cur=null;render();
+  hideT=setTimeout(()=>{$('card').classList.remove('show');$('idle').classList.remove('hide')},S.hold*1000);
+  setTimeout(pump,Q.some(x=>x.ok)?Math.min(S.hold*1000,900):0);
+}
+function skip(){if(!cur)return;token++;synth?.cancel();finish()}
+function togglePause(){
+  paused=!paused;
+  if(paused&&cur){synth?.pause();audio?.pause()}
+  if(!paused){if(cur){if(synth?.paused)synth.resume();audio?.play().catch(()=>{})}pump()}
+  render();
+}
+
+/* ---------- sockets with auto-reconnect ---------- */
+function chip(id,state,txt){const c=$(id);c.className='chip '+state;c.lastChild.textContent=' '+txt}
+function sock(name,chipId,url,h){
+  let ws=null,stop=false,tries=0,pingT=0,opened=false;
+  const setPing=t=>{clearInterval(pingT);pingT=t};
+  const fail=()=>{stop=true;chip(chipId,'err',name+' blocked here');toast(name+' can’t connect inside this preview. Open the voicebox.html file in Chrome, or use the OBS link.')};
+  const go=()=>{
+    try{ws=new WebSocket(url)}catch(e){return fail()}
+    chip(chipId,'','Connecting');
+    ws.onopen=()=>{opened=true;tries=0;h.open(ws)};
+    ws.onmessage=e=>h.msg(ws,String(e.data),setPing);
+    ws.onclose=()=>{clearInterval(pingT);if(stop)return;
+      if(!opened&&!canNet)return fail();
+      tries++;chip(chipId,'err','Reconnecting');setTimeout(()=>{if(!stop)go()},Math.min(30000,1500*2**tries))};
+  };
+  go();
+  return{close(){stop=true;clearInterval(pingT);try{ws.close()}catch(e){}chip(chipId,'',name)},ok(t){chip(chipId,'on',t)}};
+}
+const conns={};
+function btnTxt(){$('twBtn').textContent=conns.tw?'Disconnect':'Connect';$('kkBtn').textContent=conns.kk?'Disconnect':'Connect';$('tpBtn').textContent=conns.tp?'Disconnect':'Connect'}
+
+function twitch(){
+  const ch=S.twitch.trim().toLowerCase().replace(/^#/,'');if(!ch){toast('Type your Twitch channel first.');return null}
+  const c=sock('Twitch','chipTw','wss://irc-ws.chat.twitch.tv:443',{
+    open(ws){ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');ws.send('PASS SCHMOOPIIE');ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*80000)));ws.send('JOIN #'+ch)},
+    msg(ws,data){for(const line of data.split('\r\n')){
+      if(!line)continue;
+      if(line.startsWith('PING')){ws.send('PONG :tmi.twitch.tv');continue}
+      if(/ 366 /.test(line)){c.ok('Twitch #'+ch);continue}
+      const m=line.match(/^(?:@(\S+) )?:(?:(\w+)!\S+|\S+) (PRIVMSG|USERNOTICE) #\S+(?: :(.*))?$/);if(!m)continue;
+      const tags=Object.fromEntries((m[1]||'').split(';').map(p=>{const i=p.indexOf('=');return[p.slice(0,i),p.slice(i+1).replace(/\\s/g,' ')]}));
+      const name=tags['display-name']||m[2]||tags.login||'Someone';let text=m[4]||'';
+      if(m[3]==='USERNOTICE'){
+        if(/^(sub|resub|subgift|submysterygift)$/.test(tags['msg-id']))event('subs',{name,text,announce:tags['system-msg']||name+' subscribed',src:'Twitch sub'});
+        continue}
+      const b=tags.badges||'',roles=[];
+      if(/broadcaster/.test(b))roles.push('broadcaster');if(tags.mod==='1'||/moderator/.test(b))roles.push('mod');
+      if(/vip/.test(b))roles.push('vip');if(tags.subscriber==='1'||/subscriber|founder/.test(b))roles.push('sub');
+      const bits=+tags.bits||0;
+      if(bits){text=text.replace(/\b[a-z]+\d+\b/gi,'').trim();event('bits',{name,text,value:bits,amt:bits+' bits',announce:`${name} cheered ${bits} bits`,src:'Twitch bits'});continue}
+      chat('Twitch',name,roles,text);
+    }}});
+  return c;
+}
+
+async function kick(){
+  const slug=S.kick.trim().toLowerCase();if(!slug){toast('Type your Kick channel first.');return null}
+  let id=String(S.kickId||'').trim(),chan=String(S.kickChan||'').trim();
+  if(!id){
+    if(!canNet){chip('chipKk','err','Kick blocked here');toast('Kick can’t connect inside this preview. Open the voicebox.html file in Chrome, or use the OBS link.');return null}
+    try{const r=await fetch('https://kick.com/api/v2/channels/'+encodeURIComponent(slug));const j=await r.json();id=String(j.chatroom.id);chan=String(j.id||'');S.kickId=id;S.kickChan=chan;$('kickId').value=id;save()}catch(e){
+    $('kickLink').href='https://kick.com/api/v2/channels/'+encodeURIComponent(slug);$('kickHelp').hidden=false;chip('chipKk','err','Kick needs chatroom ID');return null}}
+  $('kickHelp').hidden=true;
+  // chat, subs and gifted subs arrive on the chatroom channels; channel-level events (subs, gifts, Kicks) on the channel ones
+  const subs=['chatrooms.'+id+'.v2','chatroom_'+id].concat(chan?['channel.'+chan,'channel_'+chan]:[]);
+  const seen=new Map(),once=k=>{const n=Date.now();for(const [x,t] of seen)if(n-t>15000)seen.delete(x);if(seen.has(k))return false;seen.set(k,n);return true};
+  const c=sock('Kick','chipKk','wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false',{
+    open(){},
+    msg(ws,data,setPing){let e;try{e=JSON.parse(data)}catch(x){return}
+      const ev=String(e.event||'');
+      if(ev==='pusher:connection_established'){for(const ch of subs)ws.send(JSON.stringify({event:'pusher:subscribe',data:{auth:'',channel:ch}}));
+        let iv=120;try{iv=JSON.parse(e.data).activity_timeout||120}catch(x){}
+        setPing(setInterval(()=>ws.send('{"event":"pusher:ping","data":{}}'),iv*900));return}
+      if(ev==='pusher_internal:subscription_succeeded')return c.ok('Kick '+slug);
+      if(ev.startsWith('pusher'))return;
+      let d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data}catch(x){return}
+      if(!d)return;
+      const name=ev.split('\\').pop();
+      if(name==='ChatMessageEvent'){
+        if(d.id&&!once('m'+d.id))return;
+        const s=d.sender||{},roles=[];
+        for(const b of s.identity?.badges||[]){const t=b.type;if(t==='broadcaster')roles.push('broadcaster');if(t==='moderator')roles.push('mod');if(t==='vip')roles.push('vip');if(t==='subscriber'||t==='founder'||t==='og')roles.push('sub')}
+        if(s.slug===slug)roles.push('broadcaster');
+        chat('Kick',s.username||'Someone',roles,String(d.content||'').replace(/\[emote:\d+:[^\]]*\]/g,'').trim());
+      } else if(/GiftedSubscriptions|GotGiftSubscriptions/.test(name)){
+        const nm=d.gifter_username||'Someone',n=(d.gifted_usernames||d.usernames||[]).length||1;
+        if(once('g'+nm+n))event('subs',{name:nm,text:'',announce:`${nm} gifted ${n} sub${n>1?'s':''}`,src:'Kick gift'});
+      } else if(/SubscriptionEvent$/.test(name)){
+        const nm=d.username||'Someone',m=+d.months||0;
+        if(once('s'+nm))event('subs',{name:nm,text:'',announce:m>1?`${nm} subscribed for ${m} months`:`${nm} just subscribed`,src:'Kick sub'});
+      } else if(/Kicks/i.test(name)){
+        const nm=d.sender?.username||d.username||'Someone',v=+(d.gift?.amount??d.amount??0);
+        if(once('k'+nm+v+(d.message||'')))event('kicks',{name:nm,text:d.message||'',value:v,amt:v+' Kicks',announce:`${nm} sent ${v} Kicks`,src:'Kick'});
+      }
+    }});
+  return c;
+}
+
+function tips(){
+  const tok=S.tipTok.trim();if(S.tipProv==='none'||!tok){toast('Choose a tips provider and paste its token.');return null}
+  const money=(a,c)=>{try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'USD'}).format(a)}catch(e){return a+' '+(c||'')}};
+  if(S.tipProv==='se'){
+    let room='';try{room=JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).channel||''}catch(e){}
+    const c=sock('Tips','chipTp','wss://astro.streamelements.com',{
+      open(ws){ws.send(JSON.stringify({type:'subscribe',nonce:String(Date.now()),data:{topic:'channel.tips',room,token:tok,token_type:'jwt'}}))},
+      msg(ws,data){let m;try{m=JSON.parse(data)}catch(e){return}
+        if(m.type==='response'){if(m.error)chip('chipTp','err','Token rejected');else c.ok('StreamElements');return}
+        if(m.type==='message'&&m.topic==='channel.tips'){const d=m.data?.donation||{};const nm=d.user?.username||'Someone';
+          event('tips',{name:nm,text:d.message,value:d.amount,amt:money(d.amount,d.currency),announce:`${nm} tipped ${money(d.amount,d.currency)}`,src:'Tip'})}}});
+    return c;
+  }
+  const c=sock('Tips','chipTp','wss://sockets.streamlabs.com/socket.io/?EIO=3&transport=websocket&token='+encodeURIComponent(tok),{
+    open(){},
+    msg(ws,data,setPing){
+      if(data[0]==='0'){let iv=25000;try{iv=JSON.parse(data.slice(1)).pingInterval||iv}catch(e){}setPing(setInterval(()=>ws.send('2'),iv));return}
+      if(data==='40')return c.ok('Streamlabs');
+      if(data.startsWith('42')){let a;try{a=JSON.parse(data.slice(2))}catch(e){return}
+        const p=a[1]||{};if(a[0]!=='event'||p.type!=='donation'||p.for)return;
+        for(const d of p.message||[])event('tips',{name:d.name||'Someone',text:d.message,value:+d.amount,amt:d.formatted_amount||money(d.amount,d.currency),announce:`${d.name} tipped ${d.formatted_amount||d.amount}`,src:'Tip'})}}});
+  return c;
+}
+
+/* ---------- settings UI ---------- */
+$('rules').innerHTML=ROLES.map(([k,l])=>`<div class="rule"><span>${l}</span><div class="seg" data-k="${k}"><button data-v="off">Off</button><button data-v="cmd">Command</button><button data-v="all">All</button></div></div>`).join('');
+$('events').innerHTML=EVENTS.map(([k,l,p])=>`<div class="ev"><input type="checkbox" id="${k}On"><label for="${k}On" style="margin:0;color:var(--ink);font-size:14px">${l}${p?` <small>(${p.toLowerCase()})</small>`:``}</label>${p?`<input type="number" id="${k}Min" min="0" aria-label="${p}" title="${p}">`:'<span></span>'}</div>`).join('');
+const nums=['rate','pitch','vol','maxLen','hold','cool','bitsMin','kicksMin','tipsMin'],
+  texts=['cmd','banned','twitch','kick','kickId','tipTok','chosenList','accent'],
+  bools=['autoHe','randomVoice','readName','approve','stripLinks','bitsOn','kicksOn','tipsOn','subsOn','readEmpty','autoConn'],
+  segs={engSeg:'engine',stySeg:'style',posSeg:'pos',bgSeg:'bg',tipProv:'tipProv'};
+function syncUI(){
+  nums.forEach(k=>$(k).value=S[k]);texts.forEach(k=>$(k).value=S[k]);bools.forEach(k=>$(k).checked=!!S[k]);
+  if(S.voice)$('voice').value=S.voice;$('seVoice').value=S.seVoice;
+  $('rateV').textContent=(+S.rate).toFixed(2)+'×';$('pitchV').textContent=(+S.pitch).toFixed(2);$('volV').textContent=Math.round(S.vol*100)+'%';
+  document.querySelectorAll('#rules .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[g.dataset.k])));
+  for(const [id,k] of Object.entries(segs))document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]));
+  const st=$('stage');st.className='stage sty-'+S.style+' pos-'+S.pos+(S.bg!=='scene'?' '+S.bg:'')+(cur?' speaking':'');
+  $('card').style.setProperty('--a',S.accent);
+  $('bvRow').hidden=S.engine!=='browser';$('svRow').hidden=S.engine!=='se';$('pitch').disabled=S.engine==='se';
+  $('engNote').textContent=S.engine==='se'?'Free online voices many streams use (like Brian), plus Google voices for more accents and Hebrew. They play inside OBS.':'Voices installed on this computer. Microsoft Edge has the most natural ones, including Hebrew (Avri and Hila). They don\u2019t play inside OBS, so capture the browser window instead.';
+  $('tokRow').hidden=S.tipProv==='none';
+  $('tokLab').textContent=S.tipProv==='se'?'StreamElements JWT token':'Streamlabs socket API token';
+  $('tokHelp').textContent=S.tipProv==='se'?'Find it in the StreamElements dashboard under your profile, Channels, Show secrets.':S.tipProv==='sl'?'Find it in the Streamlabs dashboard under Settings, API settings, API tokens.':'';
+  $('cc').textContent=$('inText').value.length+' / '+S.maxLen;
+  if(typeof syncV3==='function')syncV3();
+}
+nums.forEach(k=>$(k).addEventListener('input',()=>{const v=parseFloat($(k).value);if(!isNaN(v))S[k]=v;save();syncUI()}));
+texts.forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;if(k==='kick'){S.kickId='';S.kickChan='';$('kickId').value=''}save();if(k==='accent')syncUI()}));
+bools.forEach(k=>$(k).addEventListener('change',()=>{S[k]=$(k).checked;save();if(k==='approve'&&!S[k]){Q.forEach(i=>i.ok=true);render();pump()}}));
+$('voice').addEventListener('change',()=>{S.voice=$('voice').value;save()});
+$('seVoice').addEventListener('change',()=>{S.seVoice=$('seVoice').value;save()});
+$('heVoice').addEventListener('change',()=>{S.heVoice=$('heVoice').value;save()});
+$('rules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.parentElement.dataset.k]=b.dataset.v;save();syncUI()});
+for(const [id,k] of Object.entries(segs))$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){S[k]=b.dataset.v;save();syncUI()}});
+
+/* ---------- actions ---------- */
+const presets=['Thanks for the follow!','Welcome in, everyone.','Be right back.','GG, that was close.'];
+$('presets').innerHTML=presets.map((p,i)=>`<button data-p="${i}">${esc(p)}</button>`).join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;add({name:$('inName').value||'Streamer',text:presets[b.dataset.p]});if(paused)toast('Added. Press Start to play the queue.')});
+function send(now){
+  const text=$('inText').value;if(!text.trim())return $('inText').focus();
+  const o={name:$('inName').value||'Streamer',text,amt:$('inAmt').value.trim()};
+  $('inText').value='';$('inAmt').value='';syncUI();
+  if(now){paused=false;add(o,true)}else{add(o);if(paused)toast('Added. Press Start to play the queue.')}
+}
+$('sendBtn').onclick=()=>send(false);$('nowBtn').onclick=()=>send(true);
+$('inText').addEventListener('input',syncUI);
+$('inText').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send(false)}});
+$('playBtn').onclick=togglePause;$('skipBtn').onclick=skip;$('clearBtn').onclick=()=>{Q=[];render()};
+const test=t=>{if(cur)skip();const was=paused;paused=false;add({name:'Voice test',text:t},true);paused=was;render()};
+$('testBtn').onclick=()=>test('Hey chat, this is how I sound.');
+$('testHe').onclick=()=>test('היי צ\'אט, ככה אני נשמע.');
+$('twBtn').onclick=()=>{if(conns.tw){conns.tw.close();conns.tw=null}else conns.tw=twitch();btnTxt()};
+$('kkBtn').onclick=async()=>{if(conns.kk){conns.kk.close();conns.kk=null;return btnTxt()}conns.kk=await kick();btnTxt()};
+$('tpBtn').onclick=()=>{if(conns.tp){conns.tp.close();conns.tp=null}else conns.tp=tips();btnTxt()};
+$('queue').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=+b.dataset.id;
+  if(b.dataset.a==='rm')Q=Q.filter(x=>x.id!==id);if(b.dataset.a==='ok'){const it=Q.find(x=>x.id===id);if(it)it.ok=true}render();pump()});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=H.find(x=>x.id===+b.dataset.id);if(it)add({...it,sample:false},true)});
+$('obsBtn').onclick=()=>{
+  if(!canNet){toast('Open the voicebox.html file in Chrome first. OBS needs that file, not this preview.');return}
+  const link=location.href.split(/[?#]/)[0]+'?obs='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(S)))));
+  navigator.clipboard.writeText(link).then(()=>toast('OBS link copied. Paste it as the URL of a Browser source.'),()=>toast('Couldn’t copy. Allow clipboard access and try again.'));
+};
+function overlay(on){
+  document.body.classList.toggle('ov',on);
+  if(OBS)return;
+  try{const el=document.documentElement;if(on&&el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+}
+$('ovBtn').onclick=()=>overlay(true);$('exitBtn').onclick=()=>overlay(false);
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;
+  if(e.key==='Escape')overlay(false);else if(e.key==='s'||e.key==='S')skip();else if(e.key==='p'||e.key==='P')togglePause()});
+
+
+/* ---------- v3: presets, settings drawer, tutorial ---------- */
+const WHO={cmd:{broadcaster:'all',mod:'all',vip:'cmd',sub:'cmd',chosen:'all',everyone:'cmd'},
+  trusted:{broadcaster:'all',mod:'all',vip:'all',sub:'off',chosen:'all',everyone:'off'},
+  all:{broadcaster:'all',mod:'all',vip:'all',sub:'all',chosen:'all',everyone:'all'}};
+const whoNow=()=>Object.keys(WHO).find(k=>ROLES.every(([r])=>WHO[k][r]===S[r]))||'custom';
+function syncV3(){
+  const w=whoNow();
+  document.querySelectorAll('#whoSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===w));
+  $('stage').style.setProperty('--a',S.accent);
+  $('netNote').hidden=canNet;
+}
+$('whoSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(S,WHO[b.dataset.v]);save();syncUI()});
+function tab(t){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+}
+function openSet(t){$('drawer').classList.add('on');$('scrim').classList.add('on');tab(t||'connect')}
+function closeSet(){$('drawer').classList.remove('on');$('scrim').classList.remove('on')}
+document.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openSet(o.dataset.open)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)});
+$('scrim').onclick=closeSet;$('closeSet').onclick=closeSet;
+
+const chk='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M4 12l5 5L20 6"/></svg>';
+const STEPS=[
+ {t:'Open it on your streaming PC',b:'Save the <b>voicebox.html</b> file and open it in Chrome or Edge. That copy can talk to Twitch, Kick and your tips, and it remembers your settings.',
+  art:`<div class="mock"><div class="t">Chrome</div><div class="in">File  <b>voicebox.html</b></div><div class="bt">Open</div></div>`},
+ {t:'Connect your chat',b:'Press <b>Settings</b>, type your Twitch or Kick channel name, and press <b>Connect</b>. The dot at the top turns green when it’s working. Subs, gifted subs and Kicks are then picked up automatically.',do:['Open settings','connect'],
+  art:`<div class="mock"><div class="t">Twitch channel</div><div class="in"><b>yourchannel</b></div><div class="bt">Connect</div><div class="tick"><i style="background:#3dd68c;border-radius:50%;width:9px;height:9px"></i>Twitch #yourchannel</div></div>`},
+ {t:'Choose who gets read',b:'Pick one option under <b>Who gets read</b>. Most streamers use <b>Anyone using !tts</b>: a viewer types <b>!tts hello</b> and the voice says "hello". Bits, Kicks and tips are read automatically.',
+  art:`<div class="mock"><div class="op on"><b>Anyone using !tts</b></div><div class="op">Mods and VIPs only</div><div class="chat"><span>viewer42: <em>!tts</em> hello chat</span><span>viewer7: just a normal message</span></div><div class="t">Only the first one is read.</div></div>`},
+ {t:'Add it to OBS',b:'Press <b>Copy OBS link</b> at the top. In OBS, add a <b>Browser</b> source, paste the link as the URL, set the size to <b>1920 × 1080</b>, and tick <b>Control audio via OBS</b>. Done.',
+  art:`<div class="mock"><div class="t">OBS · Browser source</div><div class="in">URL  <b>…/voicebox.html?obs=…</b></div><div class="in">Width <b>1920</b>  Height <b>1080</b></div><div class="tick"><i>${chk}</i>Control audio via OBS</div><div class="bt">OK</div></div>`},
+ {t:'While you’re live',b:'Messages line up under <b>Up next</b>. Press <b>Skip</b> or <b>Pause</b> any time, or type your own line and press <b>Say it</b>. Your mods can type <b>!skip</b> in chat.',do:['Try it now','try'],
+  art:`<div class="mock"><div class="chat"><span><b>PixelPanda</b> · 500 bits<br>That last jump was unreal</span><span><b>mossy_mae</b><br>Hi from Lisbon</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="bt">Pause</div><div class="in" style="text-align:center">Skip</div></div></div>`}];
+let ti=0;
+function tut(i){
+  ti=Math.max(0,Math.min(STEPS.length-1,i));const s=STEPS[ti];
+  $('tutArt').innerHTML=s.art;$('tutTitle').textContent=s.t;$('tutBody').innerHTML=s.b;
+  $('tutDots').innerHTML=STEPS.map((x,j)=>`<i class="${j<=ti?'on':''}"></i>`).join('');
+  $('tutBack').disabled=ti===0;$('tutBack').style.visibility=ti?'visible':'hidden';
+  $('tutNext').textContent=ti===STEPS.length-1?'Done':'Next';
+  $('tutDo').hidden=!s.do;if(s.do)$('tutDo').textContent=s.do[0];
+}
+function showTut(){$('tut').hidden=false;tut(0);$('tutNext').focus()}
+function hideTut(){$('tut').hidden=true;try{localStorage.setItem('voicebox.tut','1')}catch(e){}}
+$('tutBtn').onclick=showTut;$('tutClose').onclick=hideTut;
+$('tutBack').onclick=()=>tut(ti-1);
+$('tutNext').onclick=()=>ti===STEPS.length-1?hideTut():tut(ti+1);
+$('tut').addEventListener('click',e=>{if(e.target===$('tut'))hideTut()});
+$('tutDo').onclick=()=>{const a=STEPS[ti].do[1];hideTut();if(a==='try'){if(paused)togglePause()}else openSet(a)};
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('tut').hidden)hideTut();closeSet()});
+
+/* ---------- boot ---------- */
+syncUI();
+if(OBS){document.body.classList.add('obs');document.documentElement.style.cssText='color-scheme:normal;background:transparent';overlay(true)}
+if(canNet&&S.autoConn){if(S.twitch)conns.tw=twitch();if(S.tipProv!=='none'&&S.tipTok)conns.tp=tips();if(S.kick)kick().then(c=>{conns.kk=c;btnTxt()})}
+btnTxt();
+if(!OBS){
+  [{name:'PixelPanda',text:'That last jump was unreal, clip it.',amt:'500 bits',src:'Twitch bits'},
+   {name:'mossy_mae',text:'Hi from Lisbon, first time catching you live.',src:'Kick'},
+   {name:'Kettle',text:'For the new keyboard. Go win this one.',amt:'$5.00',src:'Tip'}].forEach(o=>add({...o,sample:true}));
+  if(Q[0]){showCard(Q[0]);mark(-1)}
+  let seen=false;try{seen=!!localStorage.getItem('voicebox.tut')}catch(e){}
+  if(!seen)showTut();
+}
+}
+</script>
+</body>
+</html>

@@ -1,2 +1,46 @@
-# TTS-For-Streamers
-a tts system for streamers eng &amp; hebrew compability with twitch &amp; kick.
+# TTS-For-Streamers (Voicebox)
+
+A text-to-speech overlay for streamers, in English and Hebrew, that works with Twitch and Kick. It's a single file, `voicebox.html`, with no install, account or API key.
+
+## What it does
+
+- Reads chat aloud with an animated caption card. Each word lights up as it's spoken.
+- You choose who gets read: anyone using `!tts`, only mods and VIPs (plus people you pick), or every message. Settings, then "Who and what", has per-group control.
+- Reads Kick subs, gifted subs and Kicks, and Twitch bits and subs, automatically. StreamElements and Streamlabs tips are optional.
+- Detects Hebrew automatically: Hebrew messages switch to a Hebrew voice and show right to left.
+- English voices in British, American, Australian, Welsh, Indian, Irish and South African accents.
+- Safety options: approve messages first, set a cooldown, cap the length, skip links and block words. Mods can type `!skip` in chat.
+
+## Setup
+
+1. Download `voicebox.html` and open it in Chrome or Edge on your streaming PC.
+2. Press **Settings**, then **Connect**. Type your Kick (or Twitch) channel name and press **Connect**. The dot at the top turns green when it's working.
+3. Under **Who gets read**, pick an option. Most streamers use **Anyone using !tts**: a viewer types `!tts hello` and it says "hello".
+4. In **Settings**, then **Voice**, pick your English and Hebrew voices and press **Test English** and **Test Hebrew**.
+
+Press **How to use** in the app at any time to see a 5-step tutorial.
+
+## Add it to OBS
+
+**Option A: browser source (recommended)**
+
+1. In Voicebox, set **Voice type** to **Online voices (OBS)**.
+2. Press **Copy OBS link**.
+3. In OBS, add a **Browser** source, paste the link as the URL, set 1920 × 1080, and tick **Control audio via OBS**.
+4. If you change settings later, copy the link again and paste it into the source.
+
+The link contains your settings, including any tips token. Never show it on stream.
+
+**Option B: window capture**
+
+Use this when you want browser voices, such as Edge's natural Hebrew voices Avri and Hila.
+
+1. Keep Voicebox open in Edge or Chrome.
+2. Under **Look**, set the preview background to **Green screen** and press **Full screen** on the preview.
+3. In OBS, add a **Window Capture** of that window with a **Chroma Key** filter. Audio comes through desktop audio, or add an Application Audio Capture for the browser.
+
+## Notes
+
+- **Kick:** if the chatroom can't be found automatically, the app shows a link to your channel's info page. Copy the number after `"chatroom":{"id":` into Settings, then Connect, then Advanced.
+- **Online voices:** they use the free StreamElements voices (Brian, Amy and others) and Google's voices (other accents and Hebrew). These are unofficial public endpoints and could change.
+- **Keyboard:** in the browser window, Esc leaves full screen, S skips and P pauses.
