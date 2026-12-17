@@ -2923,7 +2923,14 @@ if(S.dlOk==null)S.dlOk=hadSaved||OBS;if(OBS)S.dlOk=true;
 if(/-high$/.test(S.ven.ai||''))S.ven={...S.ven,ai:S.ven.ai.replace(/-high$/,'-medium')};
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
 const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
-const VB_BUILD='2026-12-17 09:25';try{document.getElementById('vbBuild').textContent='version '+VB_BUILD}catch(e){}
+const VB_BUILD='2026-12-17 09:35';try{document.getElementById('vbBuild').textContent='version '+VB_BUILD}catch(e){}
+/* Never stuck on an old copy (browsers and OBS keep pages for a while): check version.json, and when a newer one is out,
+   reload with a fresh address as soon as nothing is being read. Works in the tab and in the OBS source. */
+(function(){if(!/^https:$/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;let want=null;
+  const fresh=()=>{const u=new URL(location.href);u.searchParams.set('vbv',want);location.replace(u.toString())};
+  const idle=()=>!cur&&!Q.some(x=>x.ok)&&!document.querySelector('.drawer.on,.vbt-root.on')&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.value);
+  const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.build&&j.build!==VB_BUILD)want=j.build}).catch(()=>{});
+  check();setInterval(check,5*60000);setInterval(()=>{if(want&&idle())fresh()},3000);})();
 const save=()=>{if(OBS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof obsStaleSync==='function')try{obsStaleSync()}catch(e){}VBSync.changed()};
 /* One OBS link for good (itay's choice): the app sends settings changes to the OBS source through the free ntfy.sh relay,
    end-to-end encrypted (AES-GCM) with a key that only lives in the link's #part, which browsers never send anywhere.
