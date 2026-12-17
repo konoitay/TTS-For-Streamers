@@ -589,13 +589,13 @@ body.ov .drawer,body.ov .scrim{display:none}
   <div class="tab" data-t="connect">
     <p class="note" id="netNote" hidden>This preview can't reach chat. Open the <b>voicebox.html</b> file in Chrome to connect for real.</p>
     <div class="row"><div><label for="twitch">Twitch channel</label><input id="twitch" placeholder="yourchannel" autocomplete="off"></div><button id="twBtn" style="flex:0 0 auto">Connect</button></div>
-    <div class="row sp"><div><label for="kick">Kick channel</label><input id="kick" placeholder="yourchannel" autocomplete="off"></div><button id="kkBtn" style="flex:0 0 auto">Connect</button></div>
-    <p class="note" id="kickHelp" hidden>Couldn't find the chatroom automatically. Open <a id="kickLink" href="https://kick.com/" target="_blank" rel="noopener">your channel's info page</a>, find <b>"chatroom":{"id":</b> and paste the number below.</p>
+    <div class="row sp"><div><label for="kick">Kick channel</label><input id="kick" placeholder="yourchannel" autocomplete="off"></div><div style="flex:0 1 140px"><label for="kickId">Chatroom ID</label><input id="kickId" inputmode="numeric" placeholder="automatic"></div><button id="kkBtn" style="flex:0 0 auto">Connect</button></div>
+    <p class="note" id="kickErr" hidden style="color:#ff8a8d"></p>
+    <p class="note" id="kickHelp" hidden>Kick blocked the automatic lookup, so the chatroom ID is needed once. Open <a id="kickLink" href="https://kick.com/" target="_blank" rel="noopener">your channel's info page</a>, press Ctrl+F, search for <b>"chatroom":{"id":</b> and paste the number after it into <b>Chatroom ID</b>, then press Connect. It's saved after that.</p>
     <div class="sp"><p class="note" style="margin:14px 0 0">Subs, gifted subs and Kicks on Kick, and bits and subs on Twitch, are picked up automatically once chat is connected. Nothing else to set up.</p></div><div class="sp"><span class="lab">Tips from StreamElements or Streamlabs (optional)</span><div class="seg" id="tipProv"><button data-v="none">None</button><button data-v="se">StreamElements</button><button data-v="sl">Streamlabs</button></div></div>
     <div class="row sp" id="tokRow"><div><label for="tipTok" id="tokLab">Token</label><input id="tipTok" type="password" autocomplete="off"></div><button id="tpBtn" style="flex:0 0 auto">Connect</button></div>
     <p class="note" id="tokHelp"></p>
     <label class="tog sp"><input type="checkbox" id="autoConn"> Connect automatically when opened</label>
-    <details><summary>Advanced</summary><div class="sp"><label for="kickId">Kick chatroom ID</label><input id="kickId" inputmode="numeric" placeholder="found automatically"></div></details>
   </div>
 
   <div class="tab" data-t="who">
@@ -2195,7 +2195,7 @@ const RULES0={broadcaster:'off',mod:'cmd',vip:'off',sub:'off',chosen:'cmd',every
 const D={prov:(location.protocol==='file:'?'se':'edge'),keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:[]},ven:{se:'Brian',edge:'',az:'',gc:'',el:''},vhe:{se:'g:iw',edge:'',az:'',gc:'',el:''},autoHe:true,rate:1,pitch:1,vol:1,randomVoice:false,readName:true,
   ...RULES0,rulesV:2,chosenList:'',cmd:'!tts',cool:0,approve:false,
   bitsOn:true,bitsMin:100,kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
-  twitch:'',kick:'',kickId:'',kickChan:'',tipProv:'none',tipTok:'',autoConn:true,
+  twitch:'',kick:'',kickId:'',kickChan:'',kickKey:'',tipProv:'none',tipTok:'',autoConn:true,
   theme:'studio',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:true,fxParticles:true,fxChime:true,alertPos:'top',pos:'bl',accent:'#e5484d',bg:'scene',maxLen:200,hold:2.5,banned:'',stripLinks:true};
 let S={...D};
 try{S={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
@@ -2478,14 +2478,16 @@ function sock(name,chipId,url,h){
   const go=()=>{
     try{ws=new WebSocket(url)}catch(e){return fail()}
     chip(chipId,'','Connecting');
-    ws.onopen=()=>{opened=true;tries=0;h.open(ws)};
+    ws.onopen=()=>{opened=true;h.open(ws)};
     ws.onmessage=e=>h.msg(ws,String(e.data),setPing);
-    ws.onclose=()=>{clearInterval(pingT);if(stop)return;
+    ws.onclose=ev=>{clearInterval(pingT);if(stop)return;
+      if(h.closed&&h.closed(ev,tries))return;
       if(!opened&&!canNet)return fail();
       tries++;chip(chipId,'err','Reconnecting');setTimeout(()=>{if(!stop)go()},Math.min(30000,1500*2**tries))};
   };
   go();
-  return{close(){stop=true;clearInterval(pingT);try{ws.close()}catch(e){}chip(chipId,'',name)},ok(t){chip(chipId,'on',t)}};
+  return{close(){stop=true;clearInterval(pingT);try{ws.close()}catch(e){}chip(chipId,'',name)},ok(t){tries=0;chip(chipId,'on',t)},
+    die(t){stop=true;clearInterval(pingT);try{ws.close()}catch(e){}chip(chipId,'err',t)}};
 }
 const conns={};
 function btnTxt(){$('twBtn').textContent=conns.tw?'Disconnect':'Connect';$('kkBtn').textContent=conns.kk?'Disconnect':'Connect';$('tpBtn').textContent=conns.tp?'Disconnect':'Connect'}
@@ -2517,25 +2519,54 @@ function twitch(){
   return c;
 }
 
+const KICK_KEY='34bf7a0ff419a2a775b9';
+function kickErr(m){const e=$('kickErr');e.textContent=m||'';e.hidden=!m;if(m)toast(m)}
+async function kickKey(force){
+  // Ask Kick for its current chat key (it rotates them); fall back to the last known one.
+  if(S.kickKey&&!force)return S.kickKey;
+  try{
+    const r=await fetch('https://web.kick.com/api/v1/realtime/connection',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({client:{id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),type:'web'},capabilities:{accepted_providers:[{provider:'pusher'}]}})});
+    const j=await r.json(),d=j.data||j;
+    const k=d.pusher?.key||(d.connections||[]).map(c=>c.credentials?.app_key).find(Boolean);
+    if(k&&/^[a-z0-9]+$/i.test(k)){S.kickKey=k;save();return k}
+  }catch(e){}
+  return S.kickKey||KICK_KEY;
+}
 async function kick(){
-  const slug=S.kick.trim().toLowerCase();if(!slug){toast('Type your Kick channel first.');return null}
-  let id=String(S.kickId||'').trim(),chan=String(S.kickChan||'').trim();
+  kickErr('');
+  const slug=S.kick.trim().toLowerCase().replace(/^.*kick\.com\//,'').replace(/[/?#].*$/,'');if(!slug){toast('Type your Kick channel first.');return null}
+  let id=String(S.kickId||'').trim().replace(/\D/g,''),chan=String(S.kickChan||'').trim();
+  if(!canNet){chip('chipKk','err','Kick blocked here');toast('Kick can\u2019t connect inside this preview. Open the voicebox.html file, or use the OBS link.');return null}
+  $('kickLink').href='https://kick.com/api/v2/channels/'+encodeURIComponent(slug);
   if(!id){
-    if(!canNet){chip('chipKk','err','Kick blocked here');toast('Kick can’t connect inside this preview. Open the voicebox.html file in Chrome, or use the OBS link.');return null}
-    try{const r=await fetch('https://kick.com/api/v2/channels/'+encodeURIComponent(slug));const j=await r.json();id=String(j.chatroom.id);chan=String(j.id||'');S.kickId=id;S.kickChan=chan;$('kickId').value=id;save()}catch(e){
-    $('kickLink').href='https://kick.com/api/v2/channels/'+encodeURIComponent(slug);$('kickHelp').hidden=false;chip('chipKk','err','Kick needs chatroom ID');return null}}
+    chip('chipKk','','Finding channel');
+    try{const r=await fetch('https://kick.com/api/v2/channels/'+encodeURIComponent(slug));if(r.status===404)throw new Error('404');const j=await r.json();id=String(j.chatroom.id);chan=String(j.id||'');S.kickId=id;S.kickChan=chan;$('kickId').value=id;save()}
+    catch(e){
+      if(String(e.message)==='404'){chip('chipKk','err','Channel not found');kickErr('Kick says there\u2019s no channel called "'+slug+'". Check the spelling.');return null}
+      $('kickHelp').hidden=false;chip('chipKk','err','Needs chatroom ID');kickErr('');return null}}
   $('kickHelp').hidden=true;
-  // chat, subs and gifted subs arrive on the chatroom channels; channel-level events (subs, gifts, Kicks) on the channel ones
+  let key=await kickKey(false),retried=false;
   const subs=['chatrooms.'+id+'.v2','chatroom_'+id].concat(chan?['channel.'+chan,'channel_'+chan]:[]);
   const seen=new Map(),once=k=>{const n=Date.now();for(const [x,t] of seen)if(n-t>15000)seen.delete(x);if(seen.has(k))return false;seen.set(k,n);return true};
-  const c=sock('Kick','chipKk','wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false',{
+  const url=()=>'wss://ws-us2.pusher.com/app/'+key+'?protocol=7&client=js&version=8.4.0&flash=false';
+  let c=null;
+  const handlers={
     open(){},
+    closed(ev,tries){
+      // Pusher close codes 4000-4099 mean "don't reconnect" (bad key, app disabled, over limit)
+      if(ev.code>=4000&&ev.code<4100){
+        if(!retried){retried=true;kickKey(true).then(k=>{if(k!==key){key=k;conns.kk=c=sock('Kick','chipKk',url(),handlers);btnTxt()}else{c.die('Kick refused');kickErr('Kick refused the connection (code '+ev.code+'). Kick may have changed how chat works; please tell Claude so it can be updated.')}});return true}
+        c.die('Kick refused');kickErr('Kick refused the connection (code '+ev.code+'). Kick may have changed how chat works; please tell Claude so it can be updated.');return true}
+      if(tries>=4){c.die('Kick not reachable');kickErr('Can\u2019t reach Kick chat. Check your internet, and if you use Brave, turn Shields off for this page (the lion icon) and press Connect again.');return true}
+      return false},
     msg(ws,data,setPing){let e;try{e=JSON.parse(data)}catch(x){return}
       const ev=String(e.event||'');
       if(ev==='pusher:connection_established'){for(const ch of subs)ws.send(JSON.stringify({event:'pusher:subscribe',data:{auth:'',channel:ch}}));
         let iv=120;try{iv=JSON.parse(e.data).activity_timeout||120}catch(x){}
         setPing(setInterval(()=>ws.send('{"event":"pusher:ping","data":{}}'),iv*900));return}
-      if(ev==='pusher_internal:subscription_succeeded')return c.ok('Kick '+slug);
+      if(ev==='pusher_internal:subscription_succeeded'){kickErr('');return c.ok('Kick '+slug)}
+      if(ev==='pusher:subscription_error'){c.die('Wrong chatroom ID');kickErr('Kick didn\u2019t accept chatroom ID '+id+'. Clear the Chatroom ID box, check the number on your channel info page, and press Connect.');return}
       if(ev.startsWith('pusher'))return;
       let d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data}catch(x){return}
       if(!d)return;
@@ -2556,7 +2587,9 @@ async function kick(){
         const nm=d.sender?.username||d.username||'Someone',v=+(d.gift?.amount??d.amount??0);
         if(once('k'+nm+v+(d.message||'')))event('kicks',{name:nm,text:d.message||'',value:v,amt:v+' Kicks',announce:`${nm} sent ${v} Kicks`,src:'Kick',fx:'kicks'});
       }
-    }});
+    }};
+
+  c=sock('Kick','chipKk',url(),handlers);
   return c;
 }
 
@@ -2613,7 +2646,7 @@ function syncUI(){
   if(typeof syncV3==='function')syncV3();
 }
 nums.forEach(k=>$(k).addEventListener('input',()=>{const v=parseFloat($(k).value);if(!isNaN(v))S[k]=v;save();syncUI()}));
-texts.forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;if(k==='kick'){S.kickId='';S.kickChan='';$('kickId').value=''}save();if(['accent','pos','enter','viz','alertPos'].includes(k))syncUI()}));
+texts.forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;if(k==='kick'){S.kickId='';S.kickChan='';$('kickId').value=''}if(k==='kickId'){S.kickChan='';$('kickHelp').hidden=true}save();if(['accent','pos','enter','viz','alertPos'].includes(k))syncUI()}));
 bools.forEach(k=>$(k).addEventListener('change',()=>{S[k]=$(k).checked;save();syncUI();if(k==='approve'&&!S[k]){Q.forEach(i=>i.ok=true);render();pump()}}));
 $('prov').addEventListener('change',()=>{S.prov=$('prov').value;save();syncUI();fillVoices()});
 $('pKey').addEventListener('input',()=>{S.keys={...S.keys,[S.prov]:$('pKey').value};save()});

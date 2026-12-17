@@ -44,6 +44,6 @@ Use this when you want browser voices, such as Edge's natural Hebrew voices Avri
 
 ## Notes
 
-- **Kick:** if the chatroom can't be found automatically, the app shows a link to your channel's info page. Copy the number after `"chatroom":{"id":` into Settings, then Connect, then Advanced.
+- **Kick:** Voicebox asks Kick for its current chat key each time (Kick rotated it in October 2026). If the chatroom can't be found automatically, the app shows a link to your channel's info page; copy the number after `"chatroom":{"id":` into the Chatroom ID box. If Kick refuses or can't be reached, the reason shows under the Kick row. In Brave, turn Shields off for the page if chat won't connect.
 - **Online voices:** they use the free StreamElements voices (Brian, Amy and others) and Google's voices (other accents and Hebrew). These are unofficial public endpoints and could change.
 - **Keyboard:** in the browser window, Esc leaves full screen, S skips and P pauses.
