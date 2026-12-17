@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Voicebox stream TTS</title>
-<meta name="claude:search" content="A text-to-speech overlay and control room for live streamers on Twitch and Kick, in English and Hebrew, with themed caption cards, sub and Kicks celebrations, a voice visualizer and a guided setup tour. The streamer chooses who gets read aloud (moderators, VIPs, subscribers, chosen people, everyone) and which events trigger it (bits, Kicks, tips from StreamElements or Streamlabs, subs), then adds it to OBS as a browser source. Sleek dark broadcast styling with an animated caption card, similar to donation alert and chat TTS widgets.">
+<meta name="claude:search" content="A text-to-speech overlay and control room for live streamers on Twitch and Kick, in English and Hebrew, with themed caption cards, sub and Kicks read-outs (optional celebrations), BotRix-friendly bot filtering, a voice visualizer and a guided setup tour. The streamer chooses who gets read aloud (moderators, VIPs, subscribers, chosen people, everyone) and which events trigger it (bits, Kicks, tips from StreamElements or Streamlabs, subs), then adds it to OBS as a browser source. Sleek dark broadcast styling with an animated caption card, similar to donation alert and chat TTS widgets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=Rubik:wght@500;700&family=Manrope:wght@600;700;800&family=Nunito:wght@700;800;900&family=Oswald:wght@500;600&family=Press+Start+2P&family=Space+Grotesk:wght@500;600;700&family=Fredoka:wght@500;600;700&family=Chakra+Petch:wght@600;700&family=Righteous&display=swap" rel="stylesheet">
 <style>
@@ -587,7 +587,7 @@ body.ov .drawer,body.ov .scrim{display:none}
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Settings">
   <div class="dhead"><h2>Settings</h2><button id="closeSet" aria-label="Close settings">Close</button></div>
-  <div class="tabs" id="tabs"><button data-t="connect">Connect</button><button data-t="who">Who and what</button><button data-t="voice">Voice</button><button data-t="look">Look</button></div>
+  <div class="tabs" id="tabs"><button data-t="connect">Connect</button><button data-t="who">Who and what</button><button data-t="voice">Voice</button><button data-t="look">Overlay</button></div>
 
   <div class="tab" data-t="connect">
     <p class="note" id="netNote" hidden>This preview can't reach chat. Open the <b>voicebox.html</b> file in Chrome to connect for real.</p>
@@ -607,6 +607,11 @@ body.ov .drawer,body.ov .scrim{display:none}
     <div class="sp"><label for="chosenList">Chosen people (usernames, comma separated)</label><input id="chosenList" placeholder="friend1, editor_bob"></div>
     <div class="grid2 sp"><div><label for="cmd">Command</label><input id="cmd"></div><div><label for="cool">Cooldown per person (sec)</label><input id="cool" type="number" min="0" max="600"></div></div>
     <label class="tog sp"><input type="checkbox" id="approve"> Let me approve chat messages first</label>
+    <span class="lab sp" style="margin-top:16px">Bots (BotRix and others)</span>
+    <div class="sp"><label for="bots">Bots to ignore, never read aloud</label><input id="bots" placeholder="botrix, kickbot"></div>
+    <label class="tog sp"><input type="checkbox" id="skipCmds"> Don't read other bot commands (messages starting with ! or /, like !points)</label>
+    <div class="grid2 sp"><div><label for="botRelay">Read bot messages that start with</label><input id="botRelay" placeholder="e.g. TTS:"></div><div><label for="rewardName">Kick reward names to read</label><input id="rewardName" placeholder="tts"></div></div>
+    <p class="note">BotRix is ignored, so its thank-you, timer and command replies never get read twice. To let BotRix trigger the voice, make its reply start with the words above (for example <b>TTS: name: message</b>). Kick channel point rewards whose name contains one of the reward names are read with what the viewer typed.</p>
     <span class="lab sp" style="margin-top:16px">Events</span>
     <div id="events"></div>
     <label class="tog"><input type="checkbox" id="readEmpty"> Announce events that have no message</label>
@@ -649,7 +654,8 @@ body.ov .drawer,body.ov .scrim{display:none}
   </div>
 
   <div class="tab" data-t="look">
-    <span class="lab">Theme</span>
+    <span class="lab">Overlay theme</span>
+    <p class="note" style="margin:0 0 10px">This is how messages look <b>on your stream</b> (the OBS overlay viewers see), not how this app looks.</p>
     <div class="themes" id="themeGrid"></div>
     <div class="grid2 sp">
       <div><label for="enter">Entrance</label><select id="enter"></select></div>
@@ -661,12 +667,13 @@ body.ov .drawer,body.ov .scrim{display:none}
     </div>
     <label class="tog sp"><input type="checkbox" id="showAv"> Show the initial badge</label>
     <label class="tog"><input type="checkbox" id="showSrc"> Show where it came from</label>
-    <span class="lab" style="margin-top:18px">Celebrations for subs, gifts, Kicks, bits and tips</span>
+    <span class="lab" style="margin-top:18px">On-stream alerts for subs, Kicks, bits and tips</span>
+    <p class="note" style="margin:0 0 8px">Off by default, since your alert tools (BotRix, Kick, StreamElements) already show these. Voicebox still reads them aloud. Turn these on only if you want Voicebox’s own pop-ups too.</p>
     <label class="tog"><input type="checkbox" id="fxAlerts"> Alert pop-up</label>
     <label class="tog"><input type="checkbox" id="fxParticles"> Confetti, coins and gems</label>
     <label class="tog"><input type="checkbox" id="fxChime"> Alert sound</label>
     <div class="grid2"><div><label for="alertPos">Alert position</label><select id="alertPos"><option value="top">Top</option><option value="center">Center</option><option value="bottom">Bottom</option></select></div></div>
-    <div class="sp" id="fxTests"><span class="lab">Try them on the preview</span><div class="presets"><button data-fx="sub">Sub</button><button data-fx="gift">5 gifted subs</button><button data-fx="kicks">Kicks</button><button data-fx="bits">Bits</button><button data-fx="tip">Tip</button></div></div>
+    <div class="sp" id="fxTests"><span class="lab">Test an event (it gets read aloud)</span><div class="presets"><button data-fx="sub">Sub</button><button data-fx="gift">5 gifted subs</button><button data-fx="kicks">Kicks</button><button data-fx="bits">Bits</button><button data-fx="tip">Tip</button></div></div>
     <span class="lab" style="margin-top:18px">Preview background</span><div class="seg" id="bgSeg"><button data-v="scene">Scene</button><button data-v="green">Green screen</button><button data-v="clear">Clear</button></div>
     <span class="lab" style="margin-top:18px">Safety</span>
     <div class="grid2"><div><label for="maxLen">Max characters</label><input id="maxLen" type="number" min="20" max="500"></div><div><label for="banned">Blocked words</label><input id="banned" placeholder="word1, word2"></div></div>
@@ -2449,7 +2456,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const synth=window.speechSynthesis||null;
 const KEY='voicebox.v2';
 const ROLES=[['broadcaster','You'],['mod','Moderators'],['vip','VIPs'],['sub','Subscribers'],['chosen','Chosen people'],['everyone','Everyone else']];
-const EVENTS=[['bits','Twitch bits','Minimum bits'],['kicks','Kick Kicks','Minimum Kicks'],['tips','Tips and donations','Minimum amount'],['subs','Subs and resubs','']];
+const EVENTS=[['bits','Twitch bits','Minimum bits'],['kicks','Kick Kicks','Minimum Kicks'],['tips','Tips and donations','Minimum amount'],['subs','Subs and resubs',''],['rewards','Kick channel point rewards (reads what they typed)','']];
 const OV=[['British',[['Brian','Brian, man'],['Amy','Amy, woman'],['Emma','Emma, woman'],['g:en-GB','Google UK']]],
  ['American',[['Matthew','Matthew, man'],['Joey','Joey, man'],['Justin','Justin, boy'],['Joanna','Joanna, woman'],['Kendra','Kendra, woman'],['Kimberly','Kimberly, woman'],['Salli','Salli, woman'],['Ivy','Ivy, girl'],['g:en-US','Google US']]],
  ['Australian',[['Russell','Russell, man'],['Nicole','Nicole, woman'],['g:en-AU','Google Australia']]],
@@ -2459,9 +2466,9 @@ const isHe=t=>(String(t).match(/[\u0590-\u05FF]/g)||[]).length>(String(t).match(
 const RULES0={broadcaster:'off',mod:'cmd',vip:'off',sub:'off',chosen:'cmd',everyone:'off'};
 const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:[]},ven:{ai:'en_US-ryan-high',se:'Brian',edge:'',az:'',gc:'',el:''},vhe:{ai:'he:shaul',se:'g:iw',edge:'',az:'',gc:'',el:''},autoHe:true,rate:1,pitch:1,vol:1,randomVoice:false,readName:true,
   ...RULES0,rulesV:2,chosenList:'',cmd:'!tts',cool:0,approve:false,
-  bitsOn:true,bitsMin:100,kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
+  bitsOn:true,bitsMin:100,rewardsOn:true,rewardName:'tts, text to speech',bots:'botrix, kickbot, kicklet, botisimo, nightbot, streamelements, streamlabs, moobot, fossabot, wizebot, sery_bot',skipCmds:true,botRelay:'',kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
   twitch:'',kick:'',kickId:'',kickChan:'',kickKey:'',tipProv:'none',tipTok:'',autoConn:true,
-  theme:'studio',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:true,fxParticles:true,fxChime:true,alertPos:'top',pos:'bl',accent:'#e5484d',bg:'scene',maxLen:200,hold:2.5,banned:'',stripLinks:true};
+  theme:'studio',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:false,fxParticles:false,fxChime:false,fxV:2,alertPos:'top',pos:'bl',accent:'#e5484d',bg:'scene',maxLen:200,hold:2.5,banned:'',stripLinks:true};
 let S={...D};
 try{S={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let OBS=false;
@@ -2475,6 +2482,8 @@ S.keys={...D.keys,...S.keys};S.vl={...D.vl,...S.vl};S.ven={...D.ven,...S.ven};S.
 if(String(S.vhe.se).includes('|'))S.vhe.se='g:iw';
 if(S.rulesV!==2){Object.assign(S,RULES0);S.rulesV=2}
 if(S.provV!==3){if(S.prov==='se'||S.prov==='edge')S.prov='ai';S.provV=3}
+/* v6: Voicebox is TTS-only by default; the streamer's own alert tools handle pop-ups and sounds */
+if(S.fxV!==2){S.fxAlerts=S.fxParticles=S.fxChime=false;S.fxV=2}
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
 const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
 const save=()=>{if(OBS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -2798,11 +2807,22 @@ function chatDecision(user,roles,text){
   const c=S.cmd.trim().toLowerCase(),lt=text.toLowerCase();
   const hasCmd=!!c&&(lt===c||lt.startsWith(c+' '));
   if(best==='off'||best==='cmd'&&!hasCmd)return null;
+  if(!hasCmd&&S.skipCmds&&/^[!\/]/.test(text))return null; // another bot's command, like !points or !discord
   if(S.cool>0&&!r.includes('broadcaster')){const k=user,n=Date.now();if(lastSaid[k]&&n-lastSaid[k]<S.cool*1000)return null;lastSaid[k]=n}
   return hasCmd?text.slice(c.length).trim():text;
 }
 window.VBRules={chatDecision:(...a)=>chatDecision(...a),clean:t=>clean(t),set:o=>Object.assign(S,o)};
+const botList=()=>String(S.bots||'').toLowerCase().split(',').map(s=>s.trim().replace(/^@/,'')).filter(Boolean);
 function chat(src,user,roles,text,login){
+  const lg=String(login||user||'').trim().toLowerCase();
+  if(roles.includes('bot')||botList().includes(lg)){
+    // bots (BotRix and friends) are never read, unless they relay a message with the chosen prefix
+    const pre=String(S.botRelay||'').trim(),raw=String(text||'').normalize('NFKC').replace(INVIS,'').trim();
+    if(!pre||!raw.toLowerCase().startsWith(pre.toLowerCase()))return;
+    const rest=raw.slice(pre.length).trim(),m=rest.match(/^@?([\w.\-]{2,25})\s*[:\uFF1A]\s+(.+)$/);
+    if(Q.filter(i=>i.chat).length>=25)return;
+    return add({name:m?m[1]:user,text:m?m[2]:rest,src:src+' via '+user,chat:true});
+  }
   if(roles.some(r=>r==='broadcaster'||r==='mod')&&/^!skip\b/i.test(String(text).trim()))return skip();
   const t=chatDecision(login||user,roles,text);if(!t)return;
   if(Q.filter(i=>i.chat).length>=25)return; // raid or spam wave: don't let chat bury everything
@@ -2810,7 +2830,7 @@ function chat(src,user,roles,text,login){
 }
 function event(kind,o){
   if(!S[kind+'On'])return;
-  if(kind!=='subs'&&(+o.value||0)<+S[kind+'Min'])return;
+  if(kind!=='subs'&&kind!=='rewards'&&(+o.value||0)<+S[kind+'Min'])return;
   if(o.fx&&window.VBFX&&(S.fxAlerts||S.fxParticles||S.fxChime))try{VBFX.celebrate({kind:o.fx,name:o.name,amount:o.amt||'',count:o.count||0,months:o.months||0,value:+o.value||o.count||1,message:clean(o.text||'')})}catch(e){}
   let text=o.text||'',announce=false;
   if(!clean(text)){if(!S.readEmpty)return;text=o.announce;announce=true}
@@ -2981,7 +3001,7 @@ function twitch(){
         continue}
       const bs=new Set((tags.badges||'').split(',').map(x=>x.split('/')[0]).filter(Boolean)),roles=[],login=(m[2]||tags.login||'').toLowerCase();
       if(bs.has('broadcaster')||login===ch)roles.push('broadcaster');if(tags.mod==='1'||bs.has('moderator')||bs.has('lead_moderator'))roles.push('mod');
-      if(bs.has('vip')||tags.vip==='1')roles.push('vip');if(tags.subscriber==='1'||bs.has('subscriber')||bs.has('founder'))roles.push('sub');
+      if(bs.has('vip')||tags.vip==='1')roles.push('vip');if(bs.has('bot-badge')||bs.has('chatbot'))roles.push('bot');if(tags.subscriber==='1'||bs.has('subscriber')||bs.has('founder'))roles.push('sub');
       const bits=+tags.bits||0;
       if(bits){text=text.replace(/\b[a-z]+\d+\b/gi,'').trim();event('bits',{name,text,value:bits,amt:bits+' bits',announce:`${name} cheered ${bits} bits`,src:'Twitch bits',fx:'bits'});continue}
       chat('Twitch',name,roles,text,login);
@@ -3044,7 +3064,7 @@ async function kick(){
       if(name==='ChatMessageEvent'){
         if(d.id&&!once('m'+d.id))return;
         const s=d.sender||{},roles=[];
-        for(const b of s.identity?.badges||[]){const t=b.type;if(t==='broadcaster')roles.push('broadcaster');if(t==='moderator')roles.push('mod');if(t==='vip')roles.push('vip');if(t==='subscriber'||t==='founder'||t==='og')roles.push('sub')}
+        for(const b of s.identity?.badges||[]){const t=b.type;if(t==='broadcaster')roles.push('broadcaster');if(t==='moderator')roles.push('mod');if(t==='vip')roles.push('vip');if(t==='subscriber'||t==='founder'||t==='og')roles.push('sub');if(/bot/i.test(t))roles.push('bot')}
         if(s.slug===slug)roles.push('broadcaster');
         chat('Kick',s.username||'Someone',roles,String(d.content||'').replace(/\[emote:\d+:[^\]]*\]/g,'').trim(),String(s.username||'').toLowerCase());
       } else if(/GiftedSubscriptions|GotGiftSubscriptions/.test(name)){
@@ -3053,6 +3073,10 @@ async function kick(){
       } else if(/SubscriptionEvent$/.test(name)){
         const nm=d.username||'Someone',m=+d.months||0;
         if(once('s'+nm))event('subs',{name:nm,text:'',announce:m>1?`${nm} subscribed for ${m} months`:`${nm} just subscribed`,src:'Kick sub',fx:m>1?'resub':'sub',months:m});
+      } else if(/RewardRedeemed/i.test(name)){
+        const title=String(d.reward_title||d.reward?.title||''),nm=d.username||d.redeemer?.username||d.user?.username||'Someone',inp=String(d.user_input??d.input??'').trim();
+        const want=String(S.rewardName||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean),tl=title.toLowerCase();
+        if(inp&&(!want.length||want.some(w=>tl.includes(w)))&&once('r'+(d.id||nm+tl+inp)))event('rewards',{name:nm,text:inp,announce:'',src:'Kick reward'});
       } else if(/Kicks/i.test(name)){
         const nm=d.sender?.username||d.username||'Someone',v=+(d.gift?.amount??d.amount??0);
         if(once('k'+nm+v+(d.message||'')))event('kicks',{name:nm,text:d.message||'',value:v,amt:v+' Kicks',announce:`${nm} sent ${v} Kicks`,src:'Kick',fx:'kicks'});
@@ -3091,8 +3115,8 @@ function tips(){
 $('rules').innerHTML=ROLES.map(([k,l])=>`<div class="rule"><span>${l}</span><div class="seg" data-k="${k}"><button data-v="off">Off</button><button data-v="cmd">Command</button><button data-v="all">All</button></div></div>`).join('');
 $('events').innerHTML=EVENTS.map(([k,l,p])=>`<div class="ev"><input type="checkbox" id="${k}On"><label for="${k}On" style="margin:0;color:var(--ink);font-size:14px">${l}${p?` <small>(${p.toLowerCase()})</small>`:``}</label>${p?`<input type="number" id="${k}Min" min="0" aria-label="${p}" title="${p}">`:'<span></span>'}</div>`).join('');
 const nums=['rate','pitch','vol','maxLen','hold','cool','bitsMin','kicksMin','tipsMin','scale'],
-  texts=['azReg','pos','enter','viz','alertPos','cmd','banned','twitch','kick','kickId','tipTok','chosenList','accent'],
-  bools=['showAv','showSrc','fxAlerts','fxParticles','fxChime','autoHe','randomVoice','readName','approve','stripLinks','bitsOn','kicksOn','tipsOn','subsOn','readEmpty','autoConn'],
+  texts=['azReg','pos','enter','viz','alertPos','cmd','banned','twitch','kick','kickId','tipTok','chosenList','accent','bots','botRelay','rewardName'],
+  bools=['showAv','showSrc','fxAlerts','fxParticles','fxChime','autoHe','randomVoice','readName','approve','stripLinks','bitsOn','kicksOn','tipsOn','subsOn','readEmpty','autoConn','skipCmds','rewardsOn'],
   segs={bgSeg:'bg',tipProv:'tipProv'};
 function syncUI(){
   nums.forEach(k=>$(k).value=S[k]);texts.forEach(k=>$(k).value=S[k]);bools.forEach(k=>$(k).checked=!!S[k]);
@@ -3207,16 +3231,16 @@ function tourSteps(){
    body:'Type your <b>Kick</b> channel name and press <b>Connect</b> (Twitch works the same, one row up). The dot at the top turns green once it’s live. Subs, gifted subs and Kicks are then caught automatically.'+netTip,
    done:()=>!!(conns.kk||conns.tw),doneText:'Chat connected',optional:true,hint:'Your channel name is the last part of your Kick link.'},
   {id:'who',title:'Choose who gets read',target:'#whoSeg',before(){closeSet()},
-   body:'Pick who can make the voice talk. The default is <b>mods and people you choose</b>, and only when they type <b>!tts</b> first. Tap the option you want.',
+   body:'Pick who can make the voice talk. The default is <b>mods and people you choose</b>, and only when they type <b>!tts</b> first. Tap the option you want. Bots like <b>BotRix</b> are never read.',
    done:()=>T.who,doneText:'Saved',optional:true,hint:'Add your chosen people later under Settings, then Who and what.'},
   {id:'voice',title:'Pick a voice that sounds human',target:'#voiceMain',before(){openSet('voice')},
    body:'Choose a <b>provider</b>, then an English and a Hebrew voice, and press <b>Test Hebrew</b>. For natural Hebrew, pick <b>Microsoft Azure</b> or <b>Google Cloud</b> (free keys, the steps are under "How to get a key"), or open Voicebox in <b>Edge</b>.',
    done:()=>T.tested,doneText:'Sounding good',optional:true},
-  {id:'look',title:'Make it yours',target:'#themeGrid',before(){openSet('look')},
-   body:'Pick a <b>theme</b> for the on-screen card. Watch the preview behind change. Below it you can set the entrance animation, position, size, colour and visualizer.',
+  {id:'look',title:'Style the stream overlay',target:'#themeGrid',before(){openSet('look')},
+   body:'This changes the <b>message card viewers see on your stream</b> in OBS, not how this app looks. Pick a <b>theme</b> and watch the preview behind change. Below it you can set the entrance animation, position, size, colour and visualizer.',
    done:()=>T.theme,doneText:'Looking good',optional:true},
-  {id:'fx',title:'Try a celebration',target:'#fxTests',before(){openSet('look')},
-   body:'When someone subs, gifts subs or sends Kicks, an alert pops up with confetti, coins or gems and a sound. Press one of these buttons to see it on the preview.',
+  {id:'fx',title:'Hear a sub or Kicks',target:'#fxTests',before(){openSet('look')},
+   body:'When someone subs, gifts subs or sends Kicks, Voicebox reads it out loud. Pop-up alerts and sounds are <b>off</b>, since your alert tools already do that (you can turn them on just above). Press a button to hear one.',
    done:()=>T.fx,doneText:'Nice',optional:true},
   {id:'obs',title:'Put it on stream',target:'#obsBtn',before(){closeSet()},
    body:'Press <b>Copy OBS link</b>. In OBS, add a <b>Browser</b> source, paste the link as the URL, set <b>1920 × 1080</b>, and tick <b>Control audio via OBS</b>. The link holds your settings and keys, so never show it on stream.'+(canNet?'':'<br><br>This button works from the voicebox.html file.'),
