@@ -183,6 +183,8 @@ body.pv #stage{position:fixed;z-index:61;left:24px;top:50%;width:var(--pvw,60vw)
 body.pv #stage .ph::after{content:"Live preview: changes show here";margin-left:6px;color:#fff9}
 body.pv #ovBtn{display:none}
 @keyframes pvin{from{opacity:0;transform:scale(.97)}}
+.sndask{position:fixed;z-index:80;top:14px;left:50%;translate:-50% 0;background:var(--acc,#e5484d);color:#fff;border:0;border-radius:999px;padding:10px 20px;font-weight:700;font-size:15px;box-shadow:0 10px 30px #0008;animation:sndp 1.6s ease-in-out infinite}
+@keyframes sndp{50%{box-shadow:0 10px 30px #0008,0 0 0 8px #e5484d40}}
 .scrim{position:fixed;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
 .scrim.on{opacity:1;pointer-events:auto}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:31;transform:translateX(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:0 20px 30px}
@@ -668,12 +670,12 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
     <section class="panel qpanel">
       <h2>Up next <span class="count" id="qCount">0</span></h2>
       <div class="ctrl">
-        <button class="pri" id="playBtn">Start</button>
+        <button class="pri" id="playBtn">Pause</button>
         <button id="skipBtn">Skip</button>
         <button id="clearBtn">Clear</button>
       </div>
       <ul class="q" id="queue"></ul>
-      <p class="note" id="sampleNote" hidden>These are sample messages. Press Start to hear them.</p>
+      <p class="note" id="sampleNote" hidden>These are sample messages.</p>
       <details><summary>Recently read</summary><ul class="q" id="hist"></ul></details>
       <details><summary>Skipped <span class="skn" id="skN">0</span></summary><p class="note" style="margin:6px 0">Messages that tried to use the voice but weren't read, and why.</p><ul class="q sk" id="skList"></ul></details>
     </section>
@@ -848,6 +850,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 </aside>
 
 <button class="exit" id="exitBtn">Exit preview (Esc)</button>
+<button class="sndask" id="sndAsk" hidden>Click anywhere to turn on the sound</button>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -2681,6 +2684,7 @@ self.onmessage = async function (e) {
 <script>
 /* Hebrew interface text. Keys are the English text exactly as shown on screen. */
 window.VB_HE={
+"Click anywhere to turn on the sound":"לחצו בכל מקום כדי להפעיל את הסאונד","Resume":"המשך","These are sample messages.":"אלה הודעות לדוגמה.","Added. Press Resume to play the queue.":"נוסף. לחצו המשך כדי לנגן את התור.","Voice plays in":"הקול מושמע ב","This tab":"הלשונית הזו","This tab stays quiet for chat, so you never hear two voices. Hear and Say it still play here.":"הלשונית הזו שקטה לצ'אט, כדי שלא תשמעו שני קולות. השמע ו\"הקרא\" עדיין מושמעים כאן.",
 "Chat on stream":"צ'אט על המסך","Off":"כבוי","On":"פועל","Top right":"למעלה מימין","Minimal":"מינימלי","Just the text, small, in a corner of the screen. No box, no name tag.":"רק הטקסט, קטן, בפינה של המסך. בלי מסגרת ובלי שם.","Chat shows on stream. Copy the OBS link again so OBS gets it.":"הצ'אט מוצג על המסך. העתיקו שוב את קישור ה-OBS כדי ש-OBS יקבל את זה.",
 "Read chat in":"הקרא צ'אט ב",
 "Skipped":"דולגו","Messages that tried to use the voice but weren't read, and why.":"הודעות שניסו להשתמש בקול ולא הוקראו, ולמה.",
@@ -2913,7 +2917,7 @@ if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'
 const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
 const save=()=>{if(OBS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof obsStaleSync==='function')try{obsStaleSync()}catch(e){}};
 
-let seBroken=false,Q=[],H=[],cur=null,paused=!OBS,voices=[],seq=0,token=0,hideT=0,fallT=0,guardT=0,audio=null;
+let seBroken=false,Q=[],H=[],cur=null,paused=false,voices=[],seq=0,token=0,hideT=0,fallT=0,guardT=0,audio=null;
 const lastSaid={};
 
 const toastEl=$('toast');let toastT=0;
@@ -3379,11 +3383,16 @@ function render(){
     <span class="t">${esc(it.text)}</span></li>`;
   $('queue').innerHTML=(cur?row(cur,true):'')+Q.map(it=>row(it,false)).join('')||'<li class="empty">Nothing queued. Chat, tips and your own messages land here.</li>';
   $('hist').innerHTML=H.map(it=>`<li><span class="m"><b>${esc(it.name)}</b> · ${esc(it.src)}</span><span class="acts"><button data-a="re" data-id="${it.id}">Replay</button></span><span class="t">${esc(it.text)}</span></li>`).join('')||'<li class="empty">Nothing yet.</li>';
-  $('playBtn').textContent=paused?(H.length||cur?'Resume':'Start'):'Pause';
+  $('playBtn').textContent=paused?'Resume':'Pause';$('playBtn').classList.toggle('pri',!paused);
   $('sampleNote').hidden=!Q.some(i=>i.sample);
 }
+let gest=false;
+function soundOk(){return OBS||gest||!!(navigator.userActivation&&navigator.userActivation.hasBeenActive)}
+function unlockSync(){const n=$('sndAsk');if(n)n.hidden=soundOk()}
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(gest)return;gest=true;unlockSync();setTimeout(pump,50)},{capture:true}));
+setTimeout(unlockSync,300);
 function pump(){
-  if(cur||paused)return;
+  if(cur||paused||!soundOk())return;
   const i=Q.findIndex(x=>x.ok);if(i<0)return;
   const [it]=Q.splice(i,1);play(it);
 }
@@ -3503,7 +3512,8 @@ function finish(){
 function skip(){if(!cur)return;token++;synth?.cancel();finish()}
 function togglePause(){
   paused=!paused;
-  if(paused&&cur){synth?.pause();audio?.pause()}
+  if(paused&&cur){if(audio&&!audio.play){const it=cur;token++;audio.onended=null;audio.oncancel&&0;audio.pause();audio=null;clearInterval(fallT);clearTimeout(guardT);$('stage').classList.remove('speaking');window.VBViz&&VBViz.setActive(false);cur=null;Q.unshift(it)} // AI voices: stop the line and play it again on Resume
+    else{synth?.pause();audio?.pause()}}
   if(!paused){if(cur){if(synth?.paused)synth.resume();audio?.play().catch(()=>{})}pump()}
   render();
 }
@@ -3814,12 +3824,12 @@ for(const [id,k] of Object.entries(segs))$(id).addEventListener('click',e=>{cons
 /* ---------- actions ---------- */
 const presets=['Thanks for the follow!','Welcome in, everyone.','Be right back.','GG, that was close.'];
 $('presets').innerHTML=presets.map((p,i)=>`<button data-p="${i}">${esc(p)}</button>`).join('');
-$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;add({name:$('inName').value||'Streamer',text:presets[b.dataset.p]});if(paused)toast('Added. Press Start to play the queue.')});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;add({name:$('inName').value||'Streamer',text:presets[b.dataset.p]});if(paused)toast('Added. Press Resume to play the queue.')});
 function send(now){
   const text=$('inText').value;if(!text.trim())return $('inText').focus();
   const o={name:$('inName').value||'Streamer',text,amt:$('inAmt').value.trim()};
   $('inText').value='';$('inAmt').value='';syncUI();
-  if(now){paused=false;add(o,true)}else{add(o);if(paused)toast('Added. Press Start to play the queue.')}
+  if(now){paused=false;add(o,true)}else{add(o);if(paused)toast('Added. Press Resume to play the queue.')}
 }
 $('sendBtn').onclick=()=>send(false);$('nowBtn').onclick=()=>send(true);
 $('inText').addEventListener('input',syncUI);
