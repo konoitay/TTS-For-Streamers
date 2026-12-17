@@ -552,8 +552,8 @@ details.grp[open]{padding-bottom:14px}
     <h1>Voicebox</h1>
   </div>
   <div class="hbtn">
-    <button class="chip" id="chipTw" data-open="connect"><i></i> Twitch</button>
     <button class="chip" id="chipKk" data-open="connect"><i></i> Kick</button>
+    <button class="chip" id="chipTw" data-open="connect"><i></i> Twitch</button>
     <button class="chip" id="chipTp" data-open="connect"><i></i> Tips</button>
     <button id="tutBtn">How to use</button>
     <button id="setBtn" data-open="connect">Settings</button>
@@ -630,6 +630,7 @@ details.grp[open]{padding-bottom:14px}
         <button data-v="all"><b>Every message</b><span>For small chats</span></button>
       </div>
       <p class="note sp">Bits, Kicks and tips are always read. <button class="link" data-open="who">Fine-tune</button></p>
+      <label class="tog"><input type="checkbox" id="qFx"> Pop-ups on stream for subs, gifts and Kicks</label>
     </section>
   </div>
 </main>
@@ -642,10 +643,10 @@ details.grp[open]{padding-bottom:14px}
   <div class="tab" data-t="connect">
     <p class="intro">Connect your channel so Voicebox can read chat, subs and Kicks.</p>
     <p class="note" id="netNote" hidden>This preview can't reach chat. Open the <b>voicebox.html</b> file in Chrome to connect for real.</p>
-    <div class="row"><div><label for="twitch">Twitch channel</label><input id="twitch" placeholder="yourchannel" autocomplete="off"></div><button id="twBtn" style="flex:0 0 auto">Connect</button></div>
-    <div class="row sp"><div><label for="kick">Kick channel</label><input id="kick" placeholder="yourchannel" autocomplete="off"></div><div style="flex:0 1 140px"><label for="kickId">Chatroom ID</label><input id="kickId" inputmode="numeric" placeholder="automatic"></div><button id="kkBtn" style="flex:0 0 auto">Connect</button></div>
+    <div class="row"><div><label for="kick">Kick channel</label><input id="kick" placeholder="yourchannel" autocomplete="off"></div><div style="flex:0 1 140px"><label for="kickId">Chatroom ID</label><input id="kickId" inputmode="numeric" placeholder="automatic"></div><button id="kkBtn" style="flex:0 0 auto">Connect</button></div>
     <p class="note" id="kickErr" hidden style="color:#ff8a8d"></p>
     <p class="note" id="kickHelp" hidden>Kick blocked the automatic lookup, so the chatroom ID is needed once. Open <a id="kickLink" href="https://kick.com/" target="_blank" rel="noopener">your channel's info page</a>, press Ctrl+F, search for <b>"chatroom":{"id":</b> and paste the number after it into <b>Chatroom ID</b>, then press Connect. It's saved after that.</p>
+    <div class="row sp"><div><label for="twitch">Twitch channel</label><input id="twitch" placeholder="yourchannel" autocomplete="off"></div><button id="twBtn" style="flex:0 0 auto">Connect</button></div>
     <div class="sp"><p class="note" style="margin:14px 0 0">Subs, gifted subs and Kicks on Kick, and bits and subs on Twitch, are picked up automatically once chat is connected. Nothing else to set up.</p></div><div class="sp"><span class="lab">Tips from StreamElements or Streamlabs (optional)</span><div class="seg" id="tipProv"><button data-v="none">None</button><button data-v="se">StreamElements</button><button data-v="sl">Streamlabs</button></div></div>
     <div class="row sp" id="tokRow"><div><label for="tipTok" id="tokLab">Token</label><input id="tipTok" type="password" autocomplete="off"></div><button id="tpBtn" style="flex:0 0 auto">Connect</button></div>
     <p class="note" id="tokHelp"></p>
@@ -741,8 +742,8 @@ details.grp[open]{padding-bottom:14px}
     </div>
     <label class="tog sp"><input type="checkbox" id="showAv"> Show the initial badge</label>
     <label class="tog"><input type="checkbox" id="showSrc"> Show where it came from</label>
-    <details class="grp"><summary>Pop-up alerts (off by default)</summary>    
-    <p class="note" style="margin:0 0 8px">Off by default, since your alert tools (BotRix, Kick, StreamElements) already show these. Voicebox still reads them aloud. Turn these on only if you want Voicebox’s own pop-ups too.</p>
+    <details class="grp"><summary>Pop-up alerts</summary>    
+    <p class="note" style="margin:0 0 8px">Subs, gifted subs, Kicks, bits and tips pop up on stream with a short sound. If BotRix or another tool still shows alerts, turn its alerts off so nothing shows twice.</p>
     <label class="tog"><input type="checkbox" id="fxAlerts"> Alert pop-up</label>
     <label class="tog"><input type="checkbox" id="fxParticles"> Confetti, coins and gems</label>
     <label class="tog"><input type="checkbox" id="fxChime"> Alert sound</label>
@@ -845,40 +846,44 @@ const VB_ENTRANCES=[
     '.vbfx-canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}',
     '.vbfx-layer{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;padding:calc(var(--u)*72px) calc(var(--u)*48px);box-sizing:border-box}',
     '.vbfx-root.pos-center .vbfx-layer{align-items:center}.vbfx-root.pos-bottom .vbfx-layer{align-items:flex-end}',
-    '.vbfx-alert{position:relative;display:flex;align-items:center;gap:calc(var(--u)*30px);box-sizing:border-box;min-width:calc(var(--u)*660px);max-width:min(100%,calc(var(--u)*1180px));padding:calc(var(--u)*30px) calc(var(--u)*56px) calc(var(--u)*34px) calc(var(--u)*40px);border-radius:calc(var(--u)*30px);border:calc(var(--u)*2px) solid transparent;color:#fff;',
+    '.vbfx-alert{position:relative;display:flex;align-items:center;gap:calc(var(--u)*22px);box-sizing:border-box;min-width:calc(var(--u)*420px);max-width:min(100%,calc(var(--u)*980px));padding:calc(var(--u)*22px) calc(var(--u)*34px) calc(var(--u)*24px) calc(var(--u)*22px);border-radius:calc(var(--u)*26px);color:#fff;isolation:isolate;',
     'font-family:"Inter Tight",Inter,"Segoe UI",Rubik,"Noto Sans Hebrew",Arial,system-ui,sans-serif;-webkit-font-smoothing:antialiased;',
-    'background:radial-gradient(120% 140% at 0% 50%,var(--kg),transparent 46%) padding-box,linear-gradient(160deg,rgba(28,31,40,.96),rgba(9,10,14,.96) 70%) padding-box,linear-gradient(120deg,var(--k),rgba(255,255,255,.14) 34%,rgba(255,255,255,.05) 62%,var(--k2)) border-box;',
-    'box-shadow:0 calc(var(--u)*34px) calc(var(--u)*90px) calc(var(--u)*-20px) rgba(0,0,0,.75),0 0 calc(var(--u)*90px) calc(var(--u)*-6px) var(--kg),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden;will-change:transform,opacity;opacity:0}',
-    '.vbfx-alert::before{content:"";position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent)}',
-    '.vbfx-shine{position:absolute;top:-20%;bottom:-20%;left:0;width:38%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.07) 30%,rgba(255,255,255,.26) 50%,rgba(255,255,255,.07) 70%,transparent);transform:translateX(-160%) skewX(-22deg);animation:vbfx-shine 1.25s cubic-bezier(.4,.1,.2,1) .42s 1 both;mix-blend-mode:screen}',
-    '@keyframes vbfx-shine{to{transform:translateX(420%) skewX(-22deg)}}',
-    '.vbfx-medal{position:relative;flex:none;width:calc(var(--u)*116px);height:calc(var(--u)*116px);border-radius:50%;display:grid;place-items:center;',
-    'background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),transparent 42%),linear-gradient(150deg,var(--k2),var(--k) 55%,rgba(0,0,0,.35));',
-    'box-shadow:inset 0 0 0 calc(var(--u)*3px) rgba(255,255,255,.22),inset 0 calc(var(--u)*-10px) calc(var(--u)*24px) rgba(0,0,0,.3),0 calc(var(--u)*10px) calc(var(--u)*30px) rgba(0,0,0,.45),0 0 calc(var(--u)*44px) var(--kg);',
-    'animation:vbfx-pop .7s cubic-bezier(.2,1.6,.4,1) .12s both}',
-    '.vbfx-medal svg{width:52%;height:52%;fill:#fff;filter:drop-shadow(0 calc(var(--u)*3px) calc(var(--u)*4px) rgba(0,0,0,.35));overflow:visible}',
+    'background:linear-gradient(180deg,rgba(26,28,36,.82),rgba(10,11,15,.88));-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);',
+    'box-shadow:0 calc(var(--u)*28px) calc(var(--u)*70px) calc(var(--u)*-24px) rgba(0,0,0,.7),0 0 calc(var(--u)*70px) calc(var(--u)*-18px) var(--kg),inset 0 1px 0 rgba(255,255,255,.09);overflow:hidden;will-change:transform,opacity,filter;opacity:0}',
+    /* a thin light that runs around the edge */
+    '.vbfx-alert::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--u)*1300px);height:calc(var(--u)*1300px);z-index:-2;background:conic-gradient(from 0deg,transparent 0 60%,var(--k) 72%,var(--k2) 78%,transparent 88%);transform:translate(-50%,-50%);animation:vbfx-spin 3.2s linear infinite}',
+    '.vbfx-alert::after{content:"";position:absolute;inset:calc(var(--u)*1.5px);z-index:-1;border-radius:calc(var(--u)*24.5px);background:radial-gradient(90% 160% at 0% 0%,var(--kg),transparent 55%),linear-gradient(180deg,rgba(24,26,33,.97),rgba(9,10,13,.98))}',
+    '[dir=rtl].vbfx-alert::after{background:radial-gradient(90% 160% at 100% 0%,var(--kg),transparent 55%),linear-gradient(180deg,rgba(24,26,33,.97),rgba(9,10,13,.98))}',
+    '@keyframes vbfx-spin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}',
+    '.vbfx-shine{position:absolute;top:0;bottom:0;left:0;width:30%;z-index:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08) 40%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.08) 60%,transparent);transform:translateX(-140%) skewX(-18deg);animation:vbfx-shine 1.4s cubic-bezier(.4,.1,.2,1) .5s 1 both;pointer-events:none}',
+    '@keyframes vbfx-shine{to{transform:translateX(460%) skewX(-18deg)}}',
+    '.vbfx-medal{position:relative;flex:none;width:calc(var(--u)*76px);height:calc(var(--u)*76px);border-radius:calc(var(--u)*22px);display:grid;place-items:center;z-index:1;',
+    'background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.5),transparent 45%),linear-gradient(145deg,var(--k2),var(--k) 60%);',
+    'box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 calc(var(--u)*10px) calc(var(--u)*26px) calc(var(--u)*-6px) var(--kg),0 0 calc(var(--u)*36px) calc(var(--u)*-4px) var(--kg);',
+    'animation:vbfx-pop .75s cubic-bezier(.2,1.5,.35,1) .1s both}',
+    '.vbfx-medal svg{width:50%;height:50%;fill:#fff;filter:drop-shadow(0 calc(var(--u)*2px) calc(var(--u)*3px) rgba(0,0,0,.3));overflow:visible;animation:vbfx-bob 2.4s ease-in-out .9s infinite}',
+    '@keyframes vbfx-bob{0%,100%{transform:none}50%{transform:translateY(calc(var(--u)*-2px)) rotate(-4deg)}}',
     '.vbfx-k-kicks .vbfx-medal svg,.vbfx-k-tip .vbfx-medal svg{fill:#0b0d10}.vbfx-k-tip .vbfx-medal svg path{fill:var(--k2)}',
-    '.vbfx-ring{position:absolute;inset:0;border-radius:50%;border:calc(var(--u)*3px) solid var(--k);opacity:0;animation:vbfx-ring 1.8s cubic-bezier(.2,.7,.3,1) .35s infinite}',
-    '.vbfx-ring.r2{animation-delay:1.25s}',
-    '@keyframes vbfx-ring{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.75);opacity:0}}',
-    '@keyframes vbfx-pop{0%{transform:scale(.2) rotate(-40deg);opacity:0}100%{transform:none;opacity:1}}',
-    '.vbfx-txt{position:relative;display:flex;flex-direction:column;min-width:0;gap:calc(var(--u)*4px)}',
-    '.vbfx-label{font-weight:800;font-size:calc(var(--u)*19px);letter-spacing:.24em;text-transform:uppercase;color:var(--k);display:flex;align-items:center;gap:calc(var(--u)*12px)}',
-    '.vbfx-label::after{content:"";height:1px;width:calc(var(--u)*80px);background:linear-gradient(90deg,var(--k),transparent)}',
-    '[dir=rtl] .vbfx-label::after{background:linear-gradient(270deg,var(--k),transparent)}',
-    '.vbfx-head{font-weight:800;font-size:calc(var(--u)*46px);line-height:1.12;letter-spacing:-.015em;overflow-wrap:anywhere;text-shadow:0 2px 14px rgba(0,0,0,.5);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
-    '.vbfx-name{color:var(--acc)}',
-    '.vbfx-verb{color:rgba(255,255,255,.92);font-weight:600}',
-    '.vbfx-amt{font-weight:900;font-size:calc(var(--u)*84px);line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;padding:calc(var(--u)*4px) 0 calc(var(--u)*6px);',
-    'background:linear-gradient(180deg,#fff 18%,var(--k2) 62%,var(--k));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 calc(var(--u)*6px) calc(var(--u)*18px) rgba(0,0,0,.45));white-space:nowrap}',
-    '.vbfx-msg{font-size:calc(var(--u)*25px);line-height:1.35;color:rgba(255,255,255,.8);max-width:calc(var(--u)*820px);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;padding-top:calc(var(--u)*4px)}',
-    '.vbfx-bar{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*5px);background:linear-gradient(90deg,var(--k),var(--k2));transform-origin:0 50%;opacity:.9}',
+    '.vbfx-ring{position:absolute;inset:0;border-radius:inherit;border:calc(var(--u)*2px) solid var(--k);opacity:0;animation:vbfx-ring 2s cubic-bezier(.2,.7,.3,1) .4s infinite}',
+    '.vbfx-ring.r2{animation-delay:1.4s}',
+    '@keyframes vbfx-ring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.55);opacity:0}}',
+    '@keyframes vbfx-pop{0%{transform:scale(.3) rotate(-25deg);opacity:0;filter:blur(6px)}100%{transform:none;opacity:1;filter:none}}',
+    '.vbfx-txt{position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;gap:calc(var(--u)*2px)}',
+    '.vbfx-label{font-weight:700;font-size:calc(var(--u)*14px);letter-spacing:.2em;text-transform:uppercase;color:var(--k);opacity:.95}',
+    '[dir=rtl] .vbfx-label{letter-spacing:.04em;font-size:calc(var(--u)*16px)}',
+    '.vbfx-head{font-weight:700;font-size:calc(var(--u)*34px);line-height:1.18;letter-spacing:-.01em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
+    '.vbfx-name{color:#fff;font-weight:800}',
+    '.vbfx-verb{color:rgba(255,255,255,.62);font-weight:500}',
+    '.vbfx-amt{font-weight:800;font-size:calc(var(--u)*56px);line-height:1.05;letter-spacing:-.025em;font-variant-numeric:tabular-nums;padding:calc(var(--u)*2px) 0;',
+    'background:linear-gradient(100deg,#fff 10%,var(--k2) 45%,var(--k) 70%,#fff 95%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;animation:vbfx-amt .7s cubic-bezier(.2,.9,.25,1) both,vbfx-glint 3s linear 1.2s infinite}',
+    '@keyframes vbfx-glint{from{background-position:100% 0}to{background-position:-150% 0}}',
+    '.vbfx-msg{font-size:calc(var(--u)*22px);line-height:1.4;color:rgba(255,255,255,.82);max-width:calc(var(--u)*760px);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;padding-top:calc(var(--u)*4px)}',
+    '.vbfx-bar{position:absolute;left:calc(var(--u)*26px);right:calc(var(--u)*26px);bottom:calc(var(--u)*8px);height:calc(var(--u)*3px);border-radius:9px;z-index:1;background:linear-gradient(90deg,var(--k),var(--k2));transform-origin:0 50%;opacity:.85;box-shadow:0 0 calc(var(--u)*10px) var(--kg)}',
     '[dir=rtl] .vbfx-bar{transform-origin:100% 50%}',
     '.vbfx-rise{animation:vbfx-rise .6s cubic-bezier(.2,.9,.25,1) both}',
-    '@keyframes vbfx-rise{from{transform:translateY(calc(var(--u)*18px));opacity:0}to{transform:none;opacity:1}}',
-    '.vbfx-amt.vbfx-rise{animation-name:vbfx-amt}',
-    '@keyframes vbfx-amt{0%{transform:translateY(calc(var(--u)*20px)) scale(.7);opacity:0}60%{transform:scale(1.06);opacity:1}100%{transform:none;opacity:1}}',
-    '.vbfx-reduced .vbfx-alert *{animation:none!important}',
+    '@keyframes vbfx-rise{from{transform:translateY(calc(var(--u)*14px));opacity:0;filter:blur(4px)}to{transform:none;opacity:1;filter:none}}',
+    '@keyframes vbfx-amt{0%{transform:translateY(calc(var(--u)*16px)) scale(.8);opacity:0;filter:blur(6px)}100%{transform:none;opacity:1;filter:none}}',
+    '.vbfx-reduced .vbfx-alert *,.vbfx-reduced .vbfx-alert::before{animation:none!important}',
     '.vbfx-reduced .vbfx-shine,.vbfx-reduced .vbfx-ring{display:none}'
   ].join('\n');
 
@@ -1023,6 +1028,7 @@ const VB_ENTRANCES=[
 
   // continuous emitters: {until, rate, acc, fn}
   function emit(dur, count, fn, delay) {
+    count = count * (opts.density == null ? 0.35 : opts.density);
     emitters.push({ t: -(delay || 0), dur: dur, rate: count / dur, acc: 0, fn: fn });
   }
 
@@ -1349,7 +1355,7 @@ const VB_ENTRANCES=[
     tx.appendChild(head);
 
     if (amountText && kind !== 'follow') {
-      var am = el('div', 'vbfx-amt vbfx-rise', amountText); am.style.animationDelay = '.36s';
+      var am = el('div', 'vbfx-amt', amountText); am.style.animationDelay = '.36s, 1.2s';
       am.setAttribute('dir', 'auto');
       tx.appendChild(am);
       if (!reduced) countUp(am, amountText, 360);
@@ -2587,6 +2593,14 @@ window.VB_HE={
 "Tick the box first: only use your own voice or the voice of someone who agreed.":"סמן קודם את התיבה: רק הקול שלך או של מישהו שהסכים.",
 "Open the voicebox.html file to make a voice. This preview blocks it.":"פתח את הקובץ voicebox.html כדי ליצור קול. התצוגה המקדימה חוסמת את זה.",
 "the voice encoder":"קורא הקולות",
+"Quick setup":"הגדרה מהירה","Hide":"הסתר","Connect your Kick chat":"חבר את הצ'אט של Kick","Twitch or tips instead":"Twitch או תרומות במקום","Pick the voices below and press Hear":"בחר קולות למטה ולחץ השמע","Add it to OBS":"הוסף ל-OBS",
+"In OBS: Sources, +, Browser, paste the link, size 1920 × 1080. Keep the link private: it holds your settings.":"ב-OBS: מקורות, +, דפדפן, הדבק את הקישור, גודל 1920 × 1080. שמור את הקישור לעצמך: ההגדרות שלך בתוכו.",
+"your Kick channel name":"שם ערוץ ה-Kick שלך","Type your Kick channel name first.":"כתוב קודם את שם ערוץ ה-Kick.","Setup done. Voicebox is ready for your stream.":"ההגדרה הושלמה. Voicebox מוכן לסטרים.",
+"Viewers can pick a voice in their message":"צופים יכולים לבחור קול בהודעה שלהם","Mods can control the voice from chat":"מודים יכולים לשלוט בקול מהצ'אט",
+"Mods type <b>!skip</b> to skip the current message, <b>!ttsoff</b> to pause, <b>!ttson</b> to resume, and <b>!ttsclear</b> to clear chat messages from the queue.":"מודים כותבים <b>!skip</b> כדי לדלג על ההודעה הנוכחית, <b>!ttsoff</b> כדי להשהות, <b>!ttson</b> כדי להמשיך, ו-<b>!ttsclear</b> כדי לנקות את הודעות הצ'אט מהתור.",
+"Works with the free AI voices.":"עובד עם קולות ה-AI החינמיים.","Backup":"גיבוי","Save settings to a file":"שמור הגדרות לקובץ","Load settings from a file":"טען הגדרות מקובץ",
+"Move your setup to another computer or keep a copy. API keys and tokens are left out of the file.":"העבר את ההגדרות למחשב אחר או שמור עותק. מפתחות API וטוקנים לא נכנסים לקובץ.",
+"Settings loaded. Reloading…":"ההגדרות נטענו. טוען מחדש…","That file isn’t a Voicebox settings file.":"הקובץ הזה הוא לא קובץ הגדרות של Voicebox.",
 "Israeli voices (studio quality)":"קולות ישראליים (איכות אולפן)","Light voices for slower computers":"קולות קלים למחשבים חלשים","Your voices":"הקולות שלך","Omer":"עומר","Liat":"ליאת","Shaul":"שאול","Noa":"נועה",
 "American":"אמריקאי","British":"בריטי","Irish, Australian and Indian (one download)":"אירי, אוסטרלי והודי (הורדה אחת)",
 "Who gets read":"מי מוקרא","Mods and chosen people":"מודים ואנשים שבחרת","Only when they type !tts":"רק כשהם כותבים ‎!tts","Anyone using !tts":"כל מי שכותב ‎!tts",
@@ -2651,8 +2665,9 @@ window.VB_HE={
 "Position":"מיקום","Bottom left":"למטה משמאל","Bottom center":"למטה באמצע","Bottom right":"למטה מימין","Top left":"למעלה משמאל","Top center":"למעלה באמצע","Middle":"באמצע",
 "Size":"גודל","Accent colour":"צבע הדגשה","Voice visualizer":"ויזואליזציה של הקול","Bars":"עמודות","Wave":"גל","Line":"קו","Dots":"נקודות","Orb":"כדור",
 "Card stays (sec)":"הכרטיס נשאר (שניות)","Show the initial badge":"הצג את האות הראשונה","Show where it came from":"הצג מאיפה זה הגיע",
-"Pop-up alerts (off by default)":"התראות קופצות (כבויות כברירת מחדל)",
-"Off by default, since your alert tools (BotRix, Kick, StreamElements) already show these. Voicebox still reads them aloud. Turn these on only if you want Voicebox’s own pop-ups too.":"כבויות כברירת מחדל, כי כלי ההתראות שלך (BotRix, Kick, StreamElements) כבר מציגים אותן. Voicebox עדיין מקריא אותן. הפעל רק אם אתה רוצה גם את ההתראות של Voicebox.",
+"Pop-up alerts":"התראות קופצות",
+"Subs, gifted subs, Kicks, bits and tips pop up on stream with a short sound. If BotRix or another tool still shows alerts, turn its alerts off so nothing shows twice.":"מנויים, מנויים במתנה, קיקים, ביטס ותרומות קופצים על המסך עם צליל קצר. אם BotRix או כלי אחר עדיין מציג התראות, כבה אותן שם כדי שלא יופיעו פעמיים.",
+"Pop-ups on stream for subs, gifts and Kicks":"התראות על המסך למנויים, מתנות וקיקים",
 "Alert pop-up":"חלון התראה","Confetti, coins and gems":"קונפטי, מטבעות ויהלומים","Alert sound":"צליל התראה","Alert position":"מיקום ההתראה","Top":"למעלה","Center":"באמצע","Bottom":"למטה",
 "Test an event (it gets read aloud)":"נסה אירוע (הוא יוקרא בקול)","Sub":"מנוי","5 gifted subs":"5 מנויים במתנה","Kicks":"קיקים","Bits":"ביטס","Tip":"טיפ",
 "Preview background":"רקע התצוגה המקדימה","Scene":"סצנה","Green screen":"מסך ירוק","Exit preview (Esc)":"יציאה מהתצוגה (Esc)",
@@ -2704,6 +2719,7 @@ window.VB_HE_RX=[
  [/^Stop \((\d+) s\)$/,(m,a)=>`עצור (${a} שניות)`],
  [/^Done\. "(.*)" now reads Hebrew\. Press Hear on the main screen to try it\. Your own voices play from this page; an OBS browser source uses Omer instead\.$/,(m,a)=>`מוכן. "${a}" מקריא עכשיו עברית. לחץ השמע במסך הראשי כדי לנסות. הקולות שלך מתנגנים מהדף הזה; מקור דפדפן ב-OBS ישתמש בעומר במקומם.`],
  [/^Couldn’t make the voice: (.*)\.$/,(m,a)=>`לא הצלחתי ליצור את הקול: ${a}.`],
+ [/^(.+) paused the voice from chat\. Type !ttson or press Resume to continue\.$/,(m,a)=>`${a} השהה את הקול מהצ'אט. כתבו !ttson או לחצו המשך כדי להמשיך.`],
  [/^Last line: (.+) started speaking ([\d.]+) s after it came in\.$/,(m,a,b)=>`שורה אחרונה: ${a.split(' + ').map(x=>VBI18N.tr(x)||x).join(' + ')} התחיל לדבר ${b} שניות אחרי שהיא הגיעה.`],
  [/^Couldn’t load (.+?): (.*?)\. Check your internet, or turn off Brave Shields \/ ad blockers for this page, then press Try again\.$/,(m,a,b)=>`לא הצלחתי לטעון את ${VBI18N.tr(a)||a}: ${VBI18N.tr(b)||b}. בדוק את האינטרנט, או כבה את Brave Shields או חוסם הפרסומות לדף הזה, ואז לחץ נסה שוב.`],
  [/^(.+?) couldn’t play \((.*)\), so the backup voice Shaul read this line\.$/,(m,a,b)=>`${VBI18N.tr(a)||a} לא הצליח לנגן (${b}), אז קול הגיבוי שאול הקריא את השורה.`],
@@ -2721,7 +2737,7 @@ window.VB_HE_RX=[
 /* the step-by-step tour in Hebrew, by step id */
 window.VB_TOUR_HE={
  hi:{title:'בוא נגדיר הכל',body:'ההדרכה הזו מגדירה את Voicebox באמת. כל שלב מצביע על המקום המדויק, ואתה עושה את זה בעצמך באפליקציה בזמן שאני מסתכל. זה לוקח בערך שתי דקות.'},
- connect:{title:'חבר את הצ\'אט',body:'כתוב את שם ערוץ ה-<b>Kick</b> שלך ולחץ <b>התחבר</b> (Twitch עובד אותו דבר, שורה אחת למעלה). הנקודה למעלה נהיית ירוקה כשזה מחובר. מנויים, מנויים במתנה וקיקים נקלטים אוטומטית.',doneText:'הצ\'אט מחובר',hint:'שם הערוץ הוא החלק האחרון של הקישור שלך ב-Kick.'},
+ connect:{title:'חבר את הצ\'אט',body:'כתוב את שם ערוץ ה-<b>Kick</b> שלך ולחץ <b>התחבר</b> (Twitch עובד אותו דבר, שורה אחת למטה). הנקודה למעלה נהיית ירוקה כשזה מחובר. מנויים, מנויים במתנה וקיקים נקלטים אוטומטית.',doneText:'הצ\'אט מחובר',hint:'שם הערוץ הוא החלק האחרון של הקישור שלך ב-Kick.'},
  who:{title:'בחר מי מוקרא',body:'בחר מי יכול לגרום לקול לדבר. ברירת המחדל היא <b>מודים ואנשים שבחרת</b>, ורק כשהם כותבים <b>!tts</b> בהתחלה. לחץ על האפשרות שאתה רוצה. בוטים כמו <b>BotRix</b> אף פעם לא מוקראים.',doneText:'נשמר',hint:'אפשר להוסיף אנשים אחר כך בהגדרות, בלשונית מי מוקרא.'},
  voice:{title:'בחר קול שנשמע אנושי',body:'בחר מי מקריא <b>עברית</b> ומי מקריא <b>אנגלית</b>, ולחץ <b>השמע</b>. הפס מראה את ההורדה בפעם הראשונה (קול שוקל 60 עד 200MB, ואז הוא נשמר על המחשב). השורה מתחתיו תמיד אומרת איזה קול באמת מדבר.',doneText:'נשמע טוב'},
  look:{title:'עצב את השכבה בשידור',body:'זה משנה את <b>כרטיס ההודעה שהצופים רואים בשידור</b> ב-OBS, לא את המראה של האפליקציה. בחר <b>עיצוב</b> ותראה את התצוגה מאחור משתנה. מתחת אפשר לקבוע אנימציית כניסה, מיקום, גודל, צבע וויזואליזציה.',doneText:'נראה טוב'},
@@ -2750,7 +2766,7 @@ const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:
   ...RULES0,rulesV:2,chosenList:'',cmd:'!tts',cool:0,approve:false,
   bitsOn:true,bitsMin:100,rewardsOn:true,rewardName:'tts, text to speech',bots:'botrix, kickbot, kicklet, botisimo, nightbot, streamelements, streamlabs, moobot, fossabot, wizebot, sery_bot',skipCmds:true,botRelay:'',kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
   twitch:'',kick:'',kickId:'',kickChan:'',kickKey:'',tipProv:'none',tipTok:'',autoConn:true,
-  theme:'studio',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:false,fxParticles:false,fxChime:false,fxV:2,alertPos:'top',pos:'bl',accent:'#e5484d',bg:'scene',maxLen:200,hold:2.5,banned:'',stripLinks:true};
+  theme:'studio',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:true,fxParticles:true,fxChime:true,fxV:3,alertPos:'top',pos:'bl',accent:'#e5484d',bg:'scene',maxLen:200,hold:2.5,banned:'',stripLinks:true};
 let S={...D};
 try{S={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let OBS=false;
@@ -2765,7 +2781,7 @@ if(String(S.vhe.se).includes('|'))S.vhe.se='g:iw';
 if(S.rulesV!==2){Object.assign(S,RULES0);S.rulesV=2}
 if(S.provV!==3){if(S.prov==='se'||S.prov==='edge')S.prov='ai';S.provV=3}
 /* v6: Voicebox is TTS-only by default; the streamer's own alert tools handle pop-ups and sounds */
-if(S.fxV!==2){S.fxAlerts=S.fxParticles=S.fxChime=false;S.fxV=2}
+if(S.fxV!==3){S.fxAlerts=S.fxParticles=S.fxChime=true;S.fxV=3} /* itay: pop-ups on by default, Voicebox replaces BotRix alerts */
 /* v9: fewer, better voices; Hebrew moves to the real Israeli studio voices once */
 if(S.voiceV!==4){if(!/^he:(omer|liat|noa|my:)/.test(S.vhe.ai||''))S.vhe.ai='he:omer';S.voiceV=4}
 if(!Array.isArray(S.myVoices))S.myVoices=[];
@@ -3023,7 +3039,7 @@ function fillVoices(){
   if(en.length&&!en.some(v=>v[0]===S.ven[p]))S.ven={...S.ven,[p]:(en.find(v=>pref[0]&&pref[0].test(v[0]+v[1]))||en[0])[0]};
   if(he.length&&!he.some(v=>v[0]===S.vhe[p]))S.vhe={...S.vhe,[p]:(he.find(v=>pref[1]&&pref[1].test(v[0]+v[1]))||he[0])[0]};
   $('vEn').value=S.ven[p]||'';$('vHe').value=S.vhe[p]||'';
-  {const w=voiceWords(),names=[...new Set(Object.values(w).map(x=>x.n))];$('vwNote').innerHTML=p==='ai'?'Example: <b>'+esc(S.cmd||'!tts')+' '+esc((names[1]||'Liat').toLowerCase())+': hello</b>. Voices: '+names.map(esc).join(', ')+'.':'Works with the free AI voices.'}
+  {const w=voiceWords(),names=[...new Set(Object.values(w).map(x=>x.n))];$('vwNote').innerHTML=p==='ai'?(S.lang==='he'?'לדוגמה: ':'Example: ')+'<b data-noi18n dir="ltr">'+esc(S.cmd||'!tts')+' '+esc((names[1]||'Liat').toLowerCase())+': hello</b>. '+(S.lang==='he'?'קולות: ':'Voices: ')+'<span data-noi18n>'+names.map(esc).join(', ')+'</span>.':'Works with the free AI voices.'}
   $('qvHe').innerHTML=$('vHe').innerHTML;$('qvEn').innerHTML=$('vEn').innerHTML;$('qvHe').value=$('vHe').value;$('qvEn').value=$('vEn').value;
   if(PROV[p].key)$('pNote').textContent=en.length||he.length?`${he.length} Hebrew and ${en.length} English voices ready.`:'';
 }
@@ -3585,6 +3601,7 @@ $('bkFile').onchange=async()=>{const f=$('bkFile').files[0];$('bkFile').value=''
     const n={};for(const k of Object.keys(D))if(k in j.settings&&typeof j.settings[k]===typeof D[k])n[k]=j.settings[k];
     S={...D,...S,...n,...keep};save();toast('Settings loaded. Reloading…');setTimeout(()=>location.reload(),800)}
   catch(e){toast('That file isn’t a Voicebox settings file.')}};
+$('qFx').checked=!!S.fxAlerts;$('qFx').onchange=()=>{S.fxAlerts=S.fxParticles=S.fxChime=$('qFx').checked;save();syncUI()};
 $('playBtn').onclick=togglePause;$('skipBtn').onclick=skip;$('clearBtn').onclick=()=>{Q=[];render()};
 const test=t=>{if(cur)skip();const was=paused;paused=false;add({name:'Voice test',text:t},true);paused=was;render()};
 $('testBtn').onclick=()=>{T.tested=true;test('Hey chat, this is how I sound.')};
@@ -3639,7 +3656,7 @@ function tourSteps(){
   return [
   {id:'hi',title:'Let’s set you up',body:'This tour sets Voicebox up for real. Each step points at the exact spot, and you do it yourself in the app while I watch. It takes about two minutes.',target:null,optional:true},
   {id:'connect',title:'Connect your chat',target:'#kick',before(){openSet('connect')},
-   body:'Type your <b>Kick</b> channel name and press <b>Connect</b> (Twitch works the same, one row up). The dot at the top turns green once it’s live. Subs, gifted subs and Kicks are then caught automatically.'+netTip,
+   body:'Type your <b>Kick</b> channel name and press <b>Connect</b> (Twitch works the same, one row down). The dot at the top turns green once it’s live. Subs, gifted subs and Kicks are then caught automatically.'+netTip,
    done:()=>!!(conns.kk||conns.tw),doneText:'Chat connected',optional:true,hint:'Your channel name is the last part of your Kick link.'},
   {id:'who',title:'Choose who gets read',target:'#whoSeg',before(){closeSet()},
    body:'Pick who can make the voice talk. The default is <b>mods and people you choose</b>, and only when they type <b>!tts</b> first. Tap the option you want. Bots like <b>BotRix</b> are never read.',
@@ -3712,7 +3729,7 @@ const VBI18N=(()=>{
   }
   return{set,tr,get lang(){return lang}};
 })();
-document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;save();VBI18N.set(S.lang);syncUI()});
+document.querySelectorAll('#langSw button').forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;save();VBI18N.set(S.lang);syncUI();fillVoices()});
 window.VBI18N=VBI18N;window.VBUI={toast,vStat};
 VBI18N.set(S.lang||'en');
 
