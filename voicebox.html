@@ -526,6 +526,9 @@ header{justify-content:flex-start}.hbtn{margin-inline-start:auto}
 .vrow{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
 .vrow label{margin:0;font-size:13px;color:var(--soft)}
 .vrow select{min-width:0}.vrow button{padding:0 12px}
+.dlask{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);font-size:13px;line-height:1.5}
+.dlask p{margin:6px 0;color:var(--soft)}.dlask ul{list-style:none;margin:8px 0;padding:0}.dlask li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.dlask li b{white-space:nowrap}.dlask .row{margin-top:10px}.dlask+.vstat{display:none}
 .vstat{margin-top:12px;font-size:13px;color:var(--soft);line-height:1.45}
 .vprog{height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:7px}
 .vprog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
@@ -611,7 +614,7 @@ details.grp[open]{padding-bottom:14px}
         <button id="clearBtn">Clear</button>
       </div>
       <ul class="q" id="queue"></ul>
-      <p class="note" id="sampleNote">These are sample messages. Press Start to hear them.</p>
+      <p class="note" id="sampleNote" hidden>These are sample messages. Press Start to hear them.</p>
       <details><summary>Recently read</summary><ul class="q" id="hist"></ul></details>
     </section>
 
@@ -619,6 +622,13 @@ details.grp[open]{padding-bottom:14px}
       <h2>Voice <button class="link" data-open="voice">More voice options</button></h2>
       <div class="vrow"><label for="qvHe">Reads Hebrew</label><select id="qvHe"></select><button id="qTestHe" title="Hear the Hebrew voice">Hear</button></div>
       <div class="vrow"><label for="qvEn">Reads English</label><select id="qvEn"></select><button id="qTestEn" title="Hear the English voice">Hear</button></div>
+      <div class="dlask" id="dlAsk" hidden>
+        <b>The voices aren’t on this computer yet</b>
+        <p>Voicebox’s voices run on your own computer, so chat never goes to an outside service. They download once, from Hugging Face (free, open-source voice models), and stay in this browser. No account, nothing is uploaded, nothing gets installed.</p>
+        <ul><li><span>Israeli studio voices: Omer and Liat (Hebrew) + Ryan (English)</span><b>about 270 MB</b></li><li><span>Light voices for slower computers: Shaul (Hebrew) + Ryan</span><b>about 150 MB</b></li></ul>
+        <div class="row"><button class="pri" id="dlGo">Download the voices</button><button id="dlLight">Light voices only</button></div>
+        <p class="note">Until then, a basic online voice reads chat.</p>
+      </div>
       <div class="vstat" id="vStat" data-st="busy"><div class="vprog"><i id="vBar"></i></div><span id="vTxt">Loading voices…</span><button class="link" id="vRetry">Try again</button></div>
     </section>
 
@@ -2294,8 +2304,6 @@ var ORT_BASE = VB_CFG.ort || 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.
 var PH_BASE = VB_CFG.ph || 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
 var HF = VB_CFG.hf || 'https://huggingface.co/rhasspy/piper-voices/resolve/main/';
 var RN_URLS = VB_CFG.rn || [
-  'https://raw.githubusercontent.com/konoitay/TTS-For-Streamers/main/models/renikud.onnx',
-  'https://raw.githubusercontent.com/konoitay/TTS-For-Streamers/claude/project-thread-72jo4k/models/renikud.onnx',
   'https://raw.githubusercontent.com/glook9001/hebrew-tts-demo/main/model/g2p/renikud.onnx'];
 var CACHE = 'voicebox-ai-v1';
 
@@ -2602,6 +2610,11 @@ window.VB_HE={
 "Works with the free AI voices.":"עובד עם קולות ה-AI החינמיים.","Backup":"גיבוי","Save settings to a file":"שמור הגדרות לקובץ","Load settings from a file":"טען הגדרות מקובץ",
 "Move your setup to another computer or keep a copy. API keys and tokens are left out of the file.":"העבר את ההגדרות למחשב אחר או שמור עותק. מפתחות API וטוקנים לא נכנסים לקובץ.",
 "Settings loaded. Reloading…":"ההגדרות נטענו. טוען מחדש…","That file isn’t a Voicebox settings file.":"הקובץ הזה הוא לא קובץ הגדרות של Voicebox.",
+"The voices aren’t on this computer yet":"הקולות עוד לא במחשב הזה",
+"Voicebox’s voices run on your own computer, so chat never goes to an outside service. They download once, from Hugging Face (free, open-source voice models), and stay in this browser. No account, nothing is uploaded, nothing gets installed.":"הקולות של Voicebox רצים על המחשב שלך, כך שהצ'אט לא נשלח לשום שירות חיצוני. הם יורדים פעם אחת מ-Hugging Face (מודלי קול חינמיים בקוד פתוח) ונשמרים בדפדפן הזה. בלי חשבון, שום דבר לא עולה לאינטרנט ושום דבר לא מותקן.",
+"Israeli studio voices: Omer and Liat (Hebrew) + Ryan (English)":"קולות אולפן ישראליים: עומר וליאת (עברית) + Ryan (אנגלית)","about 270 MB":"בערך 270MB",
+"Light voices for slower computers: Shaul (Hebrew) + Ryan":"קולות קלים למחשבים חלשים: שאול (עברית) + Ryan","about 150 MB":"בערך 150MB",
+"Download the voices":"הורד את הקולות","Light voices only":"רק קולות קלים","Until then, a basic online voice reads chat.":"עד אז, קול אונליין בסיסי מקריא את הצ'אט.",
 "Israeli voices (studio quality)":"קולות ישראליים (איכות אולפן)","Light voices for slower computers":"קולות קלים למחשבים חלשים","Your voices":"הקולות שלך","Omer":"עומר","Liat":"ליאת","Shaul":"שאול","Noa":"נועה",
 "American":"אמריקאי","British":"בריטי","Irish, Australian and Indian (one download)":"אירי, אוסטרלי והודי (הורדה אחת)",
 "Who gets read":"מי מוקרא","Mods and chosen people":"מודים ואנשים שבחרת","Only when they type !tts":"רק כשהם כותבים ‎!tts","Anyone using !tts":"כל מי שכותב ‎!tts",
@@ -2769,7 +2782,7 @@ const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:
   bitsOn:true,bitsMin:100,rewardsOn:true,rewardName:'tts, text to speech',bots:'botrix, kickbot, kicklet, botisimo, nightbot, streamelements, streamlabs, moobot, fossabot, wizebot, sery_bot',skipCmds:true,botRelay:'',kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
   twitch:'',kick:'',kickId:'',kickChan:'',kickKey:'',tipProv:'none',tipTok:'',autoConn:true,
   theme:'studio',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:true,fxParticles:true,fxChime:true,fxV:3,alertPos:'top',pos:'bl',accent:'#e5484d',bg:'scene',maxLen:200,hold:2.5,banned:'',stripLinks:true};
-let S={...D};
+let S={...D};let hadSaved=false;try{hadSaved=!!localStorage.getItem(KEY)}catch(e){}
 try{S={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let OBS=false;
 try{const p=new URLSearchParams(location.search).get('obs');if(p){S={...D,...JSON.parse(decodeURIComponent(escape(atob(p))))};OBS=true}}catch(e){}
@@ -2787,6 +2800,8 @@ if(S.fxV!==3){S.fxAlerts=S.fxParticles=S.fxChime=true;S.fxV=3} /* itay: pop-ups 
 /* v9: fewer, better voices; Hebrew moves to the real Israeli studio voices once */
 if(S.voiceV!==4){if(!/^he:(omer|liat|noa|my:)/.test(S.vhe.ai||''))S.vhe.ai='he:omer';S.voiceV=4}
 if(!Array.isArray(S.myVoices))S.myVoices=[];
+/* ask before any voice downloads; people who already used Voicebox (or OBS links) have the voices */
+if(S.dlOk==null)S.dlOk=hadSaved||OBS;if(OBS)S.dlOk=true;
 /* the "high" English models were too slow to start on many computers; medium sounds the same and is about 3 times faster */
 if(/-high$/.test(S.ven.ai||''))S.ven={...S.ven,ai:S.ven.ai.replace(/-high$/,'-medium')};
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
@@ -3006,7 +3021,9 @@ const aiProg=m=>{aiLast=m.label;const b=$('aiBar'),nt=$('aiNote');if(!b)return;$
   vStat('busy',nt.textContent,m.saved?90:m.total?Math.max(3,p):30)};
 VBAI.onProgress(aiProg);
 VBPK.onProgress(m=>{const hv=aiVoice(S.vhe.ai||D.vhe.ai);aiProg({label:{model:vName(hv)+' (studio voice)',g2p:'Hebrew pronunciation',espeak:'English pronunciation',encoder:'the voice encoder'}[m.stage]||vName(hv)+' (studio voice)',got:m.loaded,total:m.total})});
+function dlSync(){if(OBS)return;$('dlAsk').hidden=!(S.prov==='ai'&&canNet&&!S.dlOk)}
 function aiPreload(quiet){
+  dlSync();if(!S.dlOk)return;
   if(!canNet||S.prov!=='ai'||aiState==='busy')return;
   aiState='busy';const hv=aiVoice(S.vhe.ai||D.vhe.ai),ev=aiVoice(S.ven.ai),key=(S.vhe.ai||'')+'|'+S.ven.ai;aiPreload.key=key;
   $('aiNote').textContent='Loading '+vName(hv)+'…';vStat('busy','Loading '+vName(hv)+'…',3);
@@ -3106,7 +3123,7 @@ function plan(it){
   const p=S.prov,he=it.he,L=[];
   if(p==='edge'){if(he&&!browserVoice('',true))L.push({k:'se',v:'g:iw'});L.push({k:'browser'});return L}
   const v=pickVoice(p,it.name,he);
-  if(v&&(p==='se'||p==='ai'||(S.keys[p]||'').trim()))L.push({k:p,v});
+  if(v&&(p==='se'||p==='ai'&&S.dlOk||(S.keys[p]||'').trim()))L.push({k:p,v});
   if(p!=='se')L.push({k:'se',v:he?'g:iw':S.ven.se||'Brian'});
   L.push({k:'browser'});
   return L;
@@ -3245,7 +3262,7 @@ function play(it){
   const my=++token,pre=prefixFor(it),full=pre+it.text;
   const end=()=>{if(my!==token)return;token++;finish()};
   clearTimeout(guardT);
-  const aiWait=S.prov==='ai'&&aiState!=='ready';if(aiWait&&canNet&&!OBS){toast('The voice is still loading. This line plays as soon as it’s ready (progress is in the Voice box).');if(aiState!=='busy')aiPreload(true)}
+  const aiWait=S.prov==='ai'&&S.dlOk&&aiState!=='ready';if(aiWait&&canNet&&!OBS){toast('The voice is still loading. This line plays as soon as it’s ready (progress is in the Voice box).');if(aiState!=='busy')aiPreload(true)}
   guardT=setTimeout(end,full.split(' ').length*60000/(100*S.rate)+(aiWait?180000:15000));
   const start=()=>{if(my===token){$('stage').classList.add('speaking');window.VBViz&&VBViz.setActive(true);if(S.prov==='ai'&&aiWho&&$('vStat').dataset.st!=='err')vStat('speaking','Speaking now: '+aiWho)}};
   const steps=plan(it);
@@ -3618,6 +3635,8 @@ $('bkFile').onchange=async()=>{const f=$('bkFile').files[0];$('bkFile').value=''
     S={...D,...S,...n,...keep};save();toast('Settings loaded. Reloading…');setTimeout(()=>location.reload(),800)}
   catch(e){toast('That file isn’t a Voicebox settings file.')}};
 $('qFx').checked=!!S.fxAlerts;$('qFx').onchange=()=>{S.fxAlerts=S.fxParticles=S.fxChime=$('qFx').checked;save();syncUI()};
+$('dlGo').onclick=()=>{S.dlOk=true;save();dlSync();aiState='idle';aiPreload()};
+$('dlLight').onclick=()=>{S.dlOk=true;S.vhe={...S.vhe,ai:'he:shaul'};save();fillVoices();dlSync();aiState='idle';aiPreload()};
 $('playBtn').onclick=togglePause;$('skipBtn').onclick=skip;$('clearBtn').onclick=()=>{Q=[];render()};
 const test=t=>{if(cur)skip();const was=paused;paused=false;add({name:'Voice test',text:t},true);paused=was;render()};
 $('testBtn').onclick=()=>{T.tested=true;test('Hey chat, this is how I sound.')};
