@@ -2498,7 +2498,10 @@ const VBAI=(()=>{
     w.onerror=e=>{e.preventDefault&&e.preventDefault();for(const k in cb){cb[k].rej(new Error('the AI voice engine stopped'));delete cb[k]}w=null};
     return w}
   const call=m=>new Promise((res,rej)=>{const id=++n;cb[id]={res,rej};try{wk().postMessage({...m,id})}catch(e){delete cb[id];rej(e)}});
-  return{say:(segs,rate)=>call({t:'say',segs,rate}).then(m=>URL.createObjectURL(new Blob([m.wav],{type:'audio/wav'}))),
+  return{say:(segs,rate)=>{const t0=performance.now();return call({t:'say',segs,rate}).then(m=>{
+      const sec=(m.wav.byteLength-44)/44100,ms=performance.now()-t0,nt=document.getElementById('aiNote');
+      if(nt)nt.textContent=`Last line: ${sec.toFixed(1)} s of speech made in ${(ms/1000).toFixed(1)} s by ${[...new Set(segs.map(x=>x.label.replace(/^(English|Hebrew) voice /,'')))].join(' + ')}.`;
+      return URL.createObjectURL(new Blob([m.wav],{type:'audio/wav'}))})},
     preload:(voices,he,en)=>call({t:'preload',voices,he,en}),onProgress:f=>{onP=f}};
 })();
 const HN1=['אפס','אחת','שתיים','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע'],HN10=['','עשר','עשרים','שלושים','ארבעים','חמישים','שישים','שבעים','שמונים','תשעים'];
