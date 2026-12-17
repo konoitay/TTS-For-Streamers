@@ -2721,6 +2721,7 @@ window.VB_HE_RX=[
  [/^Done\. "(.*)" now reads Hebrew\. Press Hear on the main screen to try it\. Your own voices play from this page; an OBS browser source uses Omer instead\.$/,(m,a)=>`מוכן. "${a}" מקריא עכשיו עברית. לחץ השמע במסך הראשי כדי לנסות. הקולות שלך מתנגנים מהדף הזה; מקור דפדפן ב-OBS ישתמש בעומר במקומם.`],
  [/^Couldn’t make the voice: (.*)\.$/,(m,a)=>`לא הצלחתי ליצור את הקול: ${a}.`],
  [/^(.+) paused the voice from chat\. Type !ttson or press Resume to continue\.$/,(m,a)=>`${a} השהה את הקול מהצ'אט. כתבו !ttson או לחצו המשך כדי להמשיך.`],
+ [/^Warming up (.+?)…$/,(m,a)=>`מחמם את ${VBI18N.tr(a)||a}…`],
  [/^Last line: (.+) started speaking ([\d.]+) s after it came in\.$/,(m,a,b)=>`שורה אחרונה: ${a.split(' + ').map(x=>VBI18N.tr(x)||x).join(' + ')} התחיל לדבר ${b} שניות אחרי שהיא הגיעה.`],
  [/^Couldn’t load (.+?): (.*?)\. Check your internet, or turn off Brave Shields \/ ad blockers for this page, then press Try again\.$/,(m,a,b)=>`לא הצלחתי לטעון את ${VBI18N.tr(a)||a}: ${VBI18N.tr(b)||b}. בדוק את האינטרנט, או כבה את Brave Shields או חוסם הפרסומות לדף הזה, ואז לחץ נסה שוב.`],
  [/^(.+?) couldn’t play \((.*)\), so the backup voice Shaul read this line\.$/,(m,a,b)=>`${VBI18N.tr(a)||a} לא הצליח לנגן (${b}), אז קול הגיבוי שאול הקריא את השורה.`],
@@ -2960,12 +2961,12 @@ async function aiStream(text,he,name,sess,alive,ov){
   let pk=he&&hv.eng==='pocket',first=0;
   const nt=document.getElementById('aiNote');
   const who=()=>{aiWho=[...new Set(segs.map(g=>g.he&&pk?hv.label:g.label).map(x=>x.replace(/^(English|Hebrew) voice /,'')))].join(' + ')};who();
-  const put=(pcm,sr)=>{if(!alive())return;if(!first){first=performance.now()-t0;if(nt)nt.textContent=`Last line: ${aiWho} started speaking ${(first/1000).toFixed(1)} s after it came in.`}sess.push(pcm,sr)};
+  const put=(pcm,sr)=>{if(!alive())return;if(!first){first=performance.now()-t0;aiStream.last=first;if(nt)nt.textContent=`Last line: ${aiWho} started speaking ${(first/1000).toFixed(1)} s after it came in.`}sess.push(pcm,sr)};
   for(let i=0;i<segs.length&&alive();){
     const g=segs[i];
     if(g.he&&pk){
       // On a computer that makes speech slower than it plays, hold back just enough audio first so the line never stutters.
-      let got=false,held=[],hd=0,made=0;const r=rate*(hv.sp||1),ts=performance.now(),need=Math.max(0,g.text.length*.075/r*(1-aiStream.speed));
+      let got=false,held=[],hd=0,made=0;const r=rate*(hv.sp||1),ts=performance.now(),need=Math.min(2,Math.max(0,g.text.length*.075/r*(1-aiStream.speed)));
       const out=(y,sr)=>{if(held){held.push([y,sr]);hd+=y.length/sr;if(hd<need)return;for(const[a,b]of held)put(a,b);held=null}else put(y,sr)};
       try{
         await VBPK.stream(g.text,hv.voice,hv.temp,m=>{got=true;made+=m.chunk.length/m.sampleRate;const y=stretch(m.chunk,r,m.sampleRate);out(y.subarray(0,Math.min(y.length,Math.floor(m.chunk.length/r))),m.sampleRate)});
@@ -3009,13 +3010,18 @@ function aiPreload(quiet){
   if(!canNet||S.prov!=='ai'||aiState==='busy')return;
   aiState='busy';const hv=aiVoice(S.vhe.ai||D.vhe.ai),ev=aiVoice(S.ven.ai),key=(S.vhe.ai||'')+'|'+S.ven.ai;aiPreload.key=key;
   $('aiNote').textContent='Loading '+vName(hv)+'…';vStat('busy','Loading '+vName(hv)+'…',3);
-  // the chosen Hebrew voice first, then the English one; the backup voice only downloads if it is ever needed
-  (hv.eng==='pocket'?VBPK.preload().then(()=>VBAI.preload([ev],false,true)):VBAI.preload([hv,ev],true,true)).then(()=>{
-      if(aiPreload.key!==key)return;aiState='ready';$('aiBox').classList.add('ready');
-      const t='Ready: '+vName(hv)+' reads Hebrew, '+vName(ev)+' reads English.';$('aiNote').textContent=t;vStat('ready',t);
-      // warm up now, while nobody is waiting, so the first line starts as fast as the tenth
+  // both voices load at the same time (they run in separate engines); the backup voice only downloads if it is ever needed
+  (hv.eng==='pocket'?Promise.all([VBPK.preload(),VBAI.preload([ev],false,true)]):VBAI.preload([hv,ev],true,true)).then(()=>{
+      if(aiPreload.key!==key)return;
+      // warm up before saying "Ready", so the first line starts as fast as the tenth
+      const t0=performance.now(),wt='Warming up '+vName(hv)+'…';$('aiNote').textContent=wt;vStat('busy',wt,95);
       const w=[{url:ev.url,sid:ev.sid,label:ev.label,he:false,text:'Hi.'}];if(hv.eng==='piper')w.push({url:hv.url,sid:hv.sid,label:hv.label,he:true,text:'שלום.'});
-      (hv.eng==='pocket'?VBPK.prepare(hv.voice).catch(()=>{}):Promise.resolve()).then(()=>VBAI.say(w,1)).catch(()=>{})})
+      return Promise.all([hv.eng==='pocket'?VBPK.prepare(hv.voice):Promise.resolve(),VBAI.say(w,1).catch(()=>{})]).then(()=>{
+        if(aiPreload.key!==key)return;aiState='ready';$('aiBox').classList.add('ready');
+        const t='Ready: '+vName(hv)+' reads Hebrew, '+vName(ev)+' reads English.';$('aiNote').textContent=t;vStat('ready',t);
+        // then, quietly, get every other studio voice ready too, so switching voices or a viewer's pick is instant
+        if(hv.eng==='pocket'){let q=Promise.resolve();for(const v of lists('ai').he){const x=aiVoice(v[0]);if(x.eng==='pocket'&&x.voice!==hv.voice)q=q.then(()=>aiPreload.key===key&&VBPK.prepare(x.voice)).catch(()=>{})}q.then(()=>{if(aiPreload.key===key&&aiState==='ready'&&$('vStat').dataset.st==='busy')vStat('ready',t)})}
+      })})
     .catch(e=>{if(aiPreload.key!==key)return;aiState='idle';$('aiBox').classList.remove('ready');const why=/import|fetch|load|network|HTTP/i.test(e.message)?'the download was blocked or cut off':e.message;const t='Couldn’t load '+(aiLast||vName(hv)).replace(/^(English|Hebrew) voice /,'')+': '+why+'. Check your internet, or turn off Brave Shields / ad blockers for this page, then press Try again.';$('aiNote').textContent=t;vStat('err',t)});
 }
 const GN={MALE:'man',FEMALE:'woman',NEUTRAL:'neutral'};
@@ -3746,7 +3752,7 @@ VBI18N.set(S.lang||'en');
 /* ---------- boot ---------- */
 if(window.VBViz)VBViz.init($('vz'));if(window.VBFX)VBFX.init($('stage'));
 syncUI();fillVoices();setupSync();
-if(S.prov==='ai'&&canNet)setTimeout(()=>aiPreload(true),1200);
+if(S.prov==='ai'&&canNet)setTimeout(()=>aiPreload(true),200);
 if(OBS){document.body.classList.add('obs');document.documentElement.style.cssText='color-scheme:normal;background:transparent';overlay(true)}
 if(canNet&&S.autoConn){if(S.twitch)conns.tw=twitch();if(S.tipProv!=='none'&&S.tipTok)conns.tp=tips();if(S.kick)kick().then(c=>{conns.kk=c;btnTxt()})}
 btnTxt();
