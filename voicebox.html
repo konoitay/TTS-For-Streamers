@@ -3107,23 +3107,23 @@ const VBPlay=(()=>{
     const c=C();if(!c)throw new Error('this browser can’t play audio');
     const g=c.createGain(),lim=c.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.1;
     g.gain.value=+S.vol;g.connect(lim);lim.connect(c.destination);
-    let t=0,live=[],segs=[],dur=0,closed=false,started=false,over=false,peak=.5,hold=null,hd=0;
+    let t=0,live=[],segs=[],dur=0,closed=false,started=false,over=false,peak=0,gn=0,hold=[],hold0=null,hd=0;
     const off=()=>setTimeout(()=>{try{g.disconnect();lim.disconnect()}catch(e){}},80);
     const done=()=>{if(over||!closed||live.length)return;over=true;off();s.onended&&s.onended()};
     const s={onplaying:null,onended:null,onerror:null,oncancel:null,
       push(pcm,sr){if(over||!pcm||!pcm.length)return;
         if(started&&!hold&&t<c.currentTime+.02){hold=[];hd=0}
-        if(hold){hold.push([pcm,sr]);hd+=pcm.length/sr;if(hd<1)return;const h=hold;hold=null;for(const[a,b]of h)s.put(a,b);return}
+        if(hold){hold.push([pcm,sr]);hd+=pcm.length/sr;if(hd<(started?1:.8))return;const h=hold;hold=null;hold0=h;for(const[a,b]of h)s.put(a,b);hold0=null;return}
         s.put(pcm,sr)},
       put(pcm,sr){
-        let pk=0;for(let i=0;i<pcm.length;i++){const a=Math.abs(pcm[i]);if(a>pk)pk=a}peak=Math.max(peak,pk);const gn=Math.min(3,.9/peak);
+        if(!gn){let pk=0;for(const[a]of (hold0||[[pcm]]))for(let i=0;i<a.length;i++){const v=Math.abs(a[i]);if(v>pk)pk=v}gn=Math.min(2,.9/Math.max(pk,.3))} // one gain per line; the limiter catches peaks
         const b=c.createBuffer(1,pcm.length,sr),d=b.getChannelData(0);for(let i=0;i<pcm.length;i++)d[i]=pcm[i]*gn;
         const n=c.createBufferSource();n.buffer=b;n.connect(g);
         const now=c.currentTime;if(t<now+.03)t=now+.03;
         n.start(t);segs.push([t,b.duration]);t+=b.duration;dur+=b.duration;live.push(n);
         n.onended=()=>{live=live.filter(x=>x!==n);done()};
         if(!started){started=true;setTimeout(()=>{if(!over&&s.onplaying)s.onplaying()},Math.max(0,(segs[0][0]-c.currentTime)*1000))}},
-      close(){if(hold){const h=hold;hold=null;for(const[a,b]of h)s.put(a,b)}closed=true;done()},
+      close(){if(hold&&hold.length){const h=hold;hold=null;hold0=h;for(const[a,b]of h)s.put(a,b);hold0=null}hold=null;closed=true;done()},
       pause(){if(over)return;over=true;for(const n of live){n.onended=null;try{n.stop()}catch(e){}}live=[];off();s.oncancel&&s.oncancel()},
       played(){let p=0;const now=c.currentTime;for(const[a,l]of segs)p+=Math.max(0,Math.min(l,now-a));return p},
       get made(){return dur},get closed(){return closed},get started(){return started}};
