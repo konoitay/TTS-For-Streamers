@@ -2264,7 +2264,7 @@ async function espeakIds(text, voice) {
       wasmBinary: P.wasm,
       getPreloadedPackage: function () { return P.data.buffer.slice(P.data.byteOffset, P.data.byteOffset + P.data.byteLength); },
       locateFile: function (u) { return u.endsWith('.wasm') ? PH_BASE + '.wasm' : u.endsWith('.data') ? PH_BASE + '.data' : u; },
-      print: function (d) { if (done) return; done = true; try { res(JSON.parse(d).phoneme_ids); } catch (e) { rej(e); } },
+      print: function (d) { if (done) return; done = true; try { res(JSON.parse(d)); } catch (e) { rej(e); } },
       printErr: function () {}
     }).then(function (m) {
       m.callMain(['-l', voice, '--input', JSON.stringify([{ text: text }]), '--espeak_data', '/espeak-ng-data']);
@@ -2321,6 +2321,18 @@ async function hebrewIpa(text) {
   }
   return res;
 }
+function phIds(list, cfg) {
+  var map = cfg.phoneme_id_map, cl = cfg.vowel_clusters || [], out = [];
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i];
+    if (i + 1 < list.length && cl.some(function (c) { return c[0] === p && c[1] === list[i + 1]; }) && map[p + list[i + 1]]) { out.push(p + list[i + 1]); i++; }
+    else out.push(p);
+  }
+  var ids = [1, 0];
+  for (var j = 0; j < out.length; j++) { var v = map[out[j]]; if (v) ids.push(v[0], 0); }
+  ids.push(2);
+  return ids;
+}
 function ipaIds(ipa, map) {
   var ids = [1, 0];
   for (var ch of ipa.replace(/ɡ/g, 'g').replace(/\s+/g, ' ').trim()) {
@@ -2369,7 +2381,7 @@ async function synth(seg, rate) {
   var V = await loadVoice(seg.url, seg.label), sid = seg.sid;
   var pcm = [];
   for (var part of splitText(seg.text)) {
-    var ids = seg.he ? ipaIds(await hebrewIpa(part), V.cfg.phoneme_id_map) : await espeakIds(part, (V.cfg.espeak && V.cfg.espeak.voice) || 'en-us');
+    var ids = seg.he ? ipaIds(await hebrewIpa(part), V.cfg.phoneme_id_map) : await (async function () { var r = await espeakIds(part, (V.cfg.espeak && V.cfg.espeak.voice) || 'en-us'); return r.phonemes ? phIds(r.phonemes, V.cfg) : r.phoneme_ids; })();
     if (ids.length > 3) pcm.push(await infer(V, ids, sid, rate));
   }
   return { pcm: pcm, sr: V.cfg.audio.sample_rate };
