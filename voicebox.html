@@ -501,7 +501,7 @@ body:not(.obs) .stage.pos-tr .tcard{top:64px}
 /* ============ MINIMAL: small plain text in a corner (default) ============ */
 .stage.th-minimal .tcard{width:min(38%,460px);padding:0;background:none;border:0;border-radius:0;box-shadow:none;color:#fff;grid-template-columns:minmax(0,1fr);gap:2px}
 .stage.th-minimal.pos-tr .tcard,.stage.th-minimal.pos-br .tcard{text-align:right;justify-items:end}
-.stage.th-minimal .mono,.stage.th-minimal .eq,.stage.th-minimal .bar,.stage.th-minimal .who{display:none}
+.stage.th-minimal .vz,.stage.th-minimal .mono,.stage.th-minimal .eq,.stage.th-minimal .bar,.stage.th-minimal .who{display:none}
 .stage.th-minimal .msg{margin:0;font:600 clamp(15px,1.25vw,26px)/1.35 'Inter Tight',Rubik,sans-serif;text-shadow:0 1px 2px #000,0 0 8px #000c,0 0 18px #0008}
 .stage.th-minimal .msg span{color:#ffffffc4}.stage.th-minimal .msg span.done,.stage.th-minimal .msg span.now{color:#fff}
 .stage.th-minimal .tcard:not(.show){transform:translateY(-8px)}
@@ -585,10 +585,10 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 .obsb{position:absolute;z-index:5;top:20px;left:20px;max-width:min(560px,80%);background:rgba(12,14,19,.82);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 14px;color:#f3f4f6;font:500 15px/1.45 'Inter Tight',Rubik,system-ui,sans-serif}
 .obsb b{display:block;font-weight:700;margin-bottom:2px}.obsb .ok{color:#3dd68c}.obsb .err{color:#ff8a8d}.obsb .busy{color:#f5d90a}
 .obstale{display:block;margin-top:6px;color:#f5d90a;font-size:13px}
-.qpanel{padding:12px 14px}.qpanel .readsw{margin:0}.qpanel .readsw+.readsw{margin-top:8px}
+.lpanel{padding:12px 14px}.lpanel .readsw{margin:0}.lpanel .readsw+.readsw{margin-top:8px}
 .readsw{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--deep)}
 .readsw>span{font-weight:600;font-size:14px;white-space:nowrap;min-width:118px}.readsw .seg{flex:1}.readsw .seg button{min-height:40px;font-size:15px;font-weight:600}
-.readsw select{width:auto;flex:0 0 auto}
+.readsw{flex-wrap:wrap}.readsw .seg{flex:1 1 150px;min-width:150px}.readsw select{width:auto;flex:1 1 120px}
 .readsw .seg button.on{background:var(--accent,#e5484d);color:#fff}
 </style>
 </head>
@@ -645,7 +645,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
   </div>
 
   <div class="col side">
-    <section class="panel qpanel">
+    <section class="panel lpanel">
       <div class="readsw"><span>Read chat in</span><div class="seg" id="readSeg" role="group" aria-label="Reading language"><button data-v="he">עברית</button><button data-v="en">English</button></div></div>
       <div class="readsw"><span>Chat on stream</span><div class="seg" id="cbSeg" role="group" aria-label="Show chat on stream"><button data-v="0">Off</button><button data-v="1">On</button></div><select id="qcbPos" aria-label="Chat box position"><option value="tr">Top right</option><option value="tl">Top left</option><option value="mr">Middle right</option><option value="ml">Middle left</option></select></div>
     </section>
