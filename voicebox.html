@@ -3048,7 +3048,7 @@ const VBPlay=(()=>{
 /* says a line with the free AI voices, piece by piece into a VBPlay session. speed = how many seconds of studio speech this computer makes per second */
 async function aiStream(text,he,name,sess,alive,ov){
   const hv=aiVoice(ov&&ov.he||S.vhe.ai||D.vhe.ai),t0=performance.now(),segs=aiSegs(text,he,name,ov),rate=+S.rate||1;
-  let pk=he&&hv.eng==='pocket',first=0;
+  let pk=hv.eng==='pocket'&&segs.some(g=>g.he),first=0; // any Hebrew part uses the studio voice, even in a mostly-English line
   const nt=document.getElementById('aiNote');
   const who=()=>{aiWho=[...new Set(segs.map(g=>g.he&&pk?hv.label:g.label).map(x=>x.replace(/^(English|Hebrew) voice /,'')))].join(' + ')};who();
   const put=(pcm,sr)=>{if(!alive())return;if(!first){first=performance.now()-t0;aiStream.last=first;if(nt)nt.textContent=`Last line: ${aiWho} started speaking ${(first/1000).toFixed(1)} s after it came in.`}sess.push(pcm,sr)};
