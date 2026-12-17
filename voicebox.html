@@ -188,6 +188,11 @@ body.pv #ovBtn{display:none}
 .qlim{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--mut,#9aa3ad)}.qlim input{width:64px;padding:4px 6px;min-height:0;display:inline-block;margin:0 4px}
 .mutedrow{margin-top:6px}.chipx{min-height:0;padding:2px 8px;font-size:12px;border-radius:999px;margin:2px}
 .build{font-size:11px;color:#ffffff55;margin-left:8px;align-self:flex-end;margin-bottom:4px;white-space:nowrap}
+.obsw{position:relative;display:inline-flex}
+.obspop{position:absolute;top:calc(100% + 10px);inset-inline-end:0;z-index:90;width:min(380px,92vw);background:var(--panel,#16191f);border:1px solid var(--line,#2a2f37);border-radius:14px;padding:14px 16px;box-shadow:0 20px 60px #000c;font-size:14px;line-height:1.5;color:var(--ink,#eceef1);text-align:start}
+.obspop[hidden]{display:none}.obspop::before{content:"";position:absolute;top:-7px;inset-inline-end:28px;width:12px;height:12px;background:inherit;border-left:1px solid var(--line,#2a2f37);border-top:1px solid var(--line,#2a2f37);rotate:45deg}
+.obspop .oph{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.obspop .oph b{font-size:15px}.obspop.copied .oph b{color:#3ddc84}
+.obspop ol{margin:0;padding-inline-start:20px;display:grid;gap:6px}.obspop .opn{margin:10px 0 0;font-size:12.5px;color:var(--mut,#9aa3ad)}
 .scrim{position:fixed;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
 .scrim.on{opacity:1;pointer-events:auto}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:31;transform:translateX(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:0 20px 30px}
@@ -616,7 +621,18 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
     <button class="chip" id="chipTp" data-open="connect"><i></i> Tips</button>
     <button id="tutBtn">How to use</button>
     <button id="setBtn" data-open="connect">Settings</button>
-    <button class="pri" id="obsBtn">Copy OBS link</button>
+    <span class="obsw"><button class="pri" id="obsBtn">Copy OBS link</button>
+    <div class="obspop" id="obsPop" hidden role="dialog" aria-label="How to add Voicebox to OBS">
+      <div class="oph"><b id="opT">Add Voicebox to OBS</b><button class="link" id="opX" aria-label="Close">Close</button></div>
+      <ol>
+        <li>In OBS, under <b>Sources</b>, press <b>+</b> and pick <b>Browser</b>. Name it Voicebox and press OK.</li>
+        <li>In <b>URL</b>, paste the link (Ctrl+V).</li>
+        <li>Set <b>Width 1920</b> and <b>Height 1080</b>.</li>
+        <li>Leave everything else as it is and press <b>OK</b>.</li>
+      </ol>
+      <p class="opn">Optional: tick <b>Control audio via OBS</b> to get a volume slider for the voice in the OBS mixer.</p>
+      <p class="opn">You only do this once. Changes you make here reach OBS by themselves. Keep the link private and never show it on stream.</p>
+    </div></span>
   </div>
 </header>
 
@@ -2689,6 +2705,7 @@ self.onmessage = async function (e) {
 <script>
 /* Hebrew interface text. Keys are the English text exactly as shown on screen. */
 window.VB_HE={
+"Add Voicebox to OBS":"הוספת Voicebox ל-OBS","Link copied. Now in OBS:":"הקישור הועתק. עכשיו ב-OBS:","Close":"סגור","In OBS, under":"ב-OBS, תחת","Sources":"מקורות (Sources)",", press":", לחצו","and pick":"ובחרו","Browser":"דפדפן (Browser)",". Name it Voicebox and press OK.":". תנו לו שם Voicebox ולחצו OK.","In":"בשדה",", paste the link (Ctrl+V).":", הדביקו את הקישור (Ctrl+V).","Set":"הגדירו","Width 1920":"רוחב 1920","and":"ו","Height 1080":"גובה 1080","Leave everything else as it is and press":"את כל השאר השאירו כמו שהוא ולחצו","Optional: tick":"לא חובה: סמנו","Control audio via OBS":"Control audio via OBS","to get a volume slider for the voice in the OBS mixer.":"כדי לקבל פס עוצמה לקול במיקסר של OBS.","You only do this once. Changes you make here reach OBS by themselves. Keep the link private and never show it on stream.":"עושים את זה פעם אחת. שינויים שתעשו כאן יגיעו ל-OBS לבד. שמרו את הקישור לעצמכם ואל תראו אותו בשידור.",
 "Up to":"עד","letters":"אותיות","Each viewer waits":"כל צופה מחכה","s":"שנ׳","Mute":"השתק","Never read this person again":"לא להקריא את האדם הזה יותר","Use recommended settings":"הגדרות מומלצות","Unmute":"בטל השתקה","Shortcut: S":"קיצור: S",
 "Click anywhere to turn on the sound":"לחצו בכל מקום כדי להפעיל את הסאונד","Resume":"המשך","These are sample messages.":"אלה הודעות לדוגמה.","Added. Press Resume to play the queue.":"נוסף. לחצו המשך כדי לנגן את התור.","Voice plays in":"הקול מושמע ב","This tab":"הלשונית הזו","This tab stays quiet for chat, so you never hear two voices. Hear and Say it still play here.":"הלשונית הזו שקטה לצ'אט, כדי שלא תשמעו שני קולות. השמע ו\"הקרא\" עדיין מושמעים כאן.",
 "Chat on stream":"צ'אט על המסך","Off":"כבוי","On":"פועל","Top right":"למעלה מימין","Minimal":"מינימלי","Just the text, small, in a corner of the screen. No box, no name tag.":"רק הטקסט, קטן, בפינה של המסך. בלי מסגרת ובלי שם.","Chat shows on stream. Copy the OBS link again so OBS gets it.":"הצ'אט מוצג על המסך. העתיקו שוב את קישור ה-OBS כדי ש-OBS יקבל את זה.",
@@ -2923,7 +2940,7 @@ if(S.dlOk==null)S.dlOk=hadSaved||OBS;if(OBS)S.dlOk=true;
 if(/-high$/.test(S.ven.ai||''))S.ven={...S.ven,ai:S.ven.ai.replace(/-high$/,'-medium')};
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
 const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
-const VB_BUILD='2026-12-17 09:35';try{document.getElementById('vbBuild').textContent='version '+VB_BUILD}catch(e){}
+const VB_BUILD='2026-12-17 10:25';try{document.getElementById('vbBuild').textContent='version '+VB_BUILD}catch(e){}
 /* Never stuck on an old copy (browsers and OBS keep pages for a while): check version.json, and when a newer one is out,
    reload with a fresh address as soon as nothing is being read. Works in the tab and in the OBS source. */
 (function(){if(!/^https:$/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;let want=null;
@@ -4003,7 +4020,15 @@ mutedSync();
 const secSig=()=>JSON.stringify([S.keys,S.tipTok]).length+':'+[...JSON.stringify([S.keys,S.tipTok])].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
 const obsSig=()=>{const o={...S};for(const k of ['obsSig','obsSec','outAt','outSet','syncId','syncKey','obsT','vl','setupDone','setupVoice','setupObs','lang','tut'])delete o[k];let h=0;const j=JSON.stringify(o);for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return String(h)};
 function obsStaleSync(){const n=$('obsStale');if(!n||OBS)return;const st=!!(S.obsSig&&(S.syncId?S.obsSec!==secSig():S.obsSig!==obsSig()));n.hidden=!st;$('obsBtn').classList.toggle('nudge',st);$('obsBtn').title=st?'You changed settings since you copied the OBS link. Copy it again.':''}
-$('obsBtn').onclick=()=>{
+/* OBS how-to: shows on hover, and stays open after a click (with "Link copied") */
+(function(){const w=$('obsBtn').parentElement,pop=$('obsPop');let pin=false,t=0;
+  const show=()=>{clearTimeout(t);pop.hidden=false},hide=()=>{t=setTimeout(()=>{if(!pin)pop.hidden=true},250)};
+  w.addEventListener('mouseenter',show);w.addEventListener('mouseleave',hide);
+  $('opX').onclick=e=>{e.stopPropagation();pin=false;pop.hidden=true;pop.classList.remove('copied');$('opT').textContent='Add Voicebox to OBS'};
+  document.addEventListener('pointerdown',e=>{if(pin&&!w.contains(e.target)){pin=false;pop.hidden=true}});
+  window.obsPopPin=()=>{pin=true;show();pop.classList.add('copied');$('opT').textContent='Link copied. Now in OBS:'};
+  if(OBS)w.hidden=true;})();
+$('obsBtn').onclick=()=>{window.obsPopPin&&obsPopPin();
   if(!canNet){toast('Open the voicebox.html file in Chrome first. OBS needs that file, not this preview.');return}
   const frag=VBSync.ensure();save();const link=location.href.split(/[?#]/)[0]+'?obs='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({...S,vl:{},obsT:Date.now()})))))+frag;
   T.obs=true;S.obsSig=obsSig();S.obsSec=secSig();if(S.outAt!=='obs'&&!S.outSet){S.outAt='obs';syncUI()}save();obsStaleSync();navigator.clipboard.writeText(link).then(()=>toast(S.syncId?'OBS link copied. Paste it into OBS once: from now on your changes reach OBS by themselves.':'OBS link copied. Paste it as the URL of a Browser source.'),()=>toast('Couldn’t copy. Allow clipboard access and try again.'));
