@@ -8,7 +8,8 @@ A text-to-speech overlay for streamers, in English and Hebrew, that works with T
 - You choose who gets read: anyone using `!tts`, only mods and VIPs (plus people you pick), or every message. Settings, then "Who and what", has per-group control.
 - Reads Kick subs, gifted subs and Kicks, and Twitch bits and subs, automatically. StreamElements and Streamlabs tips are optional.
 - Detects Hebrew automatically: Hebrew messages switch to a Hebrew voice and show right to left.
-- Voice providers: free online voices (no setup), browser voices (Edge has natural Hebrew Avri and Hila), Microsoft Azure (natural Hebrew, free key), Google Cloud (about 30 natural Hebrew voices, free key) and ElevenLabs (most human-sounding, key).
+- **Free AI voices (default):** natural voices that run on your own computer, in any browser (Brave, Chrome, Edge, Firefox) and inside OBS, with no account or key. Hebrew: Shaul (man) and Noa (woman). English: 60+ voices with American, British, Scottish, Irish, Welsh, Indian, Australian, South African and foreign accents, plus moods. Mixed Hebrew and English messages use both voices.
+- Other voice providers: classic stream voices (no setup), browser voices (Edge has natural Hebrew Avri and Hila), Microsoft Azure (natural Hebrew, free key), Google Cloud (about 30 natural Hebrew voices, free key) and ElevenLabs (most human-sounding, key).
 - 10 card themes (Studio, Paper, Caption, Bubble, Lower third, Arcade, Holo, Sticker, Kick, Neon), 6 entrance animations, 6 positions, size, accent colour and a voice visualizer (bars, wave, line, dots, orb).
 - Celebrations for subs, gifted subs, Kicks, bits and tips: an alert pop-up with confetti, coins or gems and a sound.
 - A hands-on guided tour: press **How to use** and do each step in the real app.
@@ -16,7 +17,7 @@ A text-to-speech overlay for streamers, in English and Hebrew, that works with T
 
 ## Setup
 
-1. Download `voicebox.html` and open it in Chrome or Edge on your streaming PC.
+1. Download `voicebox.html` and open it in any browser on your streaming PC. The first time, each free AI voice downloads once (about 60 to 75 MB).
 2. Press **Settings**, then **Connect**. Type your Kick (or Twitch) channel name and press **Connect**. The dot at the top turns green when it's working.
 3. Under **Who gets read**, pick an option. Most streamers use **Anyone using !tts**: a viewer types `!tts hello` and it says "hello".
 4. In **Settings**, then **Voice**, pick your English and Hebrew voices and press **Test English** and **Test Hebrew**.
@@ -27,7 +28,7 @@ Press **How to use** in the app at any time to see a 5-step tutorial.
 
 **Option A: browser source (recommended)**
 
-1. In Voicebox, set **Voice type** to **Online voices (OBS)**.
+1. In Voicebox, keep **Free AI voices** (or pick **Classic stream voices**) under Settings, then Voice.
 2. Press **Copy OBS link**.
 3. In OBS, add a **Browser** source, paste the link as the URL, set 1920 × 1080, and tick **Control audio via OBS**.
 4. If you change settings later, copy the link again and paste it into the source.
@@ -45,5 +46,6 @@ Use this when you want browser voices, such as Edge's natural Hebrew voices Avri
 ## Notes
 
 - **Kick:** Voicebox asks Kick for its current chat key each time (Kick rotated it in October 2026). If the chatroom can't be found automatically, the app shows a link to your channel's info page; copy the number after `"chatroom":{"id":` into the Chatroom ID box. If Kick refuses or can't be reached, the reason shows under the Kick row. In Brave, turn Shields off for the page if chat won't connect.
-- **Online voices:** they use the free StreamElements voices (Brian, Amy and others) and Google's voices (other accents and Hebrew). These are unofficial public endpoints and could change.
+- **Free AI voices:** they're [Piper](https://github.com/rhasspy/piper) voices run in the browser with onnxruntime-web. Hebrew text gets its vowels from the ReNikud model (`models/renikud.onnx`). Voices are cached when the page is served over https; opened as a local file, the browser downloads them again each session. Credits and licences are in `models/README.md`.
+- **Classic stream voices:** they use the free StreamElements voices (Brian, Amy and others) and Google's voices (other accents and Hebrew). These are unofficial public endpoints and could change.
 - **Keyboard:** in the browser window, Esc leaves full screen, S skips and P pauses.
