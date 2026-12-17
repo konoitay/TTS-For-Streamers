@@ -2763,10 +2763,16 @@ function plan(it){
 }
 
 /* ---------- cleaning and rules ---------- */
+/* invisible, control and direction-override characters can hide words or flip text on the overlay */
+const INVIS=/[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\u{E0000}-\u{E007F}]/gu;
+const LEET={'0':'o','1':'i','!':'i','|':'i','3':'e','4':'a','@':'a','5':'s','$':'s','7':'t','8':'b','9':'g'};
+const squash=t=>String(t).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u0591-\u05C7]/g,'').replace(/[0-9!|@$]/g,c=>LEET[c]||c).replace(/[^a-z\u05D0-\u05EA]/g,'').replace(/(.)\1+/g,'$1');
 function clean(t){
-  t=String(t||'').replace(/\s+/g,' ').trim();
-  if(S.stripLinks)t=t.replace(/\b(https?:\/\/|www\.)\S+/gi,'link');
-  for(const w of S.banned.split(',').map(w=>w.trim()).filter(Boolean))t=t.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'beep');
+  t=String(t||'').normalize('NFKC').replace(INVIS,' ').replace(/\s+/g,' ').trim();
+  if(S.stripLinks)t=t.replace(/\b(https?:\/\/|www\.)\S+/gi,'link').replace(/\b[\w-]+(\.[\w-]+)*\.(com|net|org|gg|tv|io|ly|co|me|xyz|ru|il|info|link|live|app|site|online|shop|be|to|cc|us|uk)\b(\/\S*)?/gi,'link');
+  const bw=S.banned.split(',').map(w=>w.trim()).filter(Boolean);
+  for(const w of bw)t=t.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'beep');
+  const sq=squash(t);if(bw.some(w=>{const x=squash(w);return x.length>=4&&sq.includes(x)}))return '';
   t=t.replace(/(.)\1{5,}/g,'$1$1$1');
   if(t.length>S.maxLen)t=t.slice(0,S.maxLen).replace(/\s\S*$/,'')+'…';
   return t;
@@ -2774,17 +2780,21 @@ function clean(t){
 const rank={off:0,cmd:1,all:2};
 function chatDecision(user,roles,text){
   const chosen=S.chosenList.toLowerCase().split(',').map(s=>s.trim().replace(/^@/,'')).filter(Boolean);
-  const r=[...roles,'everyone'];if(chosen.includes(user.toLowerCase()))r.push('chosen');
-  let best='off';for(const x of r)if(rank[S[x]]>rank[best])best=S[x];
+  user=String(user||'').trim().toLowerCase();text=String(text||'').replace(/^\u0001ACTION (.*)\u0001?$/,'$1').normalize('NFKC').replace(INVIS,'').trim();
+  const r=[...new Set(roles.filter(x=>Object.prototype.hasOwnProperty.call(RULES0,x)))],all=[...r,'everyone'];if(user&&chosen.includes(user))all.push('chosen');
+  let best='off';for(const x of all)if(rank[S[x]]>rank[best])best=S[x];
   const c=S.cmd.trim().toLowerCase(),lt=text.toLowerCase();
   const hasCmd=!!c&&(lt===c||lt.startsWith(c+' '));
   if(best==='off'||best==='cmd'&&!hasCmd)return null;
-  if(S.cool>0&&!roles.includes('broadcaster')){const k=user.toLowerCase(),n=Date.now();if(lastSaid[k]&&n-lastSaid[k]<S.cool*1000)return null;lastSaid[k]=n}
+  if(S.cool>0&&!r.includes('broadcaster')){const k=user,n=Date.now();if(lastSaid[k]&&n-lastSaid[k]<S.cool*1000)return null;lastSaid[k]=n}
   return hasCmd?text.slice(c.length).trim():text;
 }
-function chat(src,user,roles,text){
-  if(roles.some(r=>r==='broadcaster'||r==='mod')&&/^!skip\b/i.test(text))return skip();
-  const t=chatDecision(user,roles,text);if(t)add({name:user,text:t,src,chat:true});
+window.VBRules={chatDecision:(...a)=>chatDecision(...a),clean:t=>clean(t),set:o=>Object.assign(S,o)};
+function chat(src,user,roles,text,login){
+  if(roles.some(r=>r==='broadcaster'||r==='mod')&&/^!skip\b/i.test(String(text).trim()))return skip();
+  const t=chatDecision(login||user,roles,text);if(!t)return;
+  if(Q.filter(i=>i.chat).length>=25)return; // raid or spam wave: don't let chat bury everything
+  add({name:user,text:t,src,chat:true});
 }
 function event(kind,o){
   if(!S[kind+'On'])return;
@@ -2792,13 +2802,13 @@ function event(kind,o){
   if(o.fx&&window.VBFX&&(S.fxAlerts||S.fxParticles||S.fxChime))try{VBFX.celebrate({kind:o.fx,name:o.name,amount:o.amt||'',count:o.count||0,months:o.months||0,value:+o.value||o.count||1,message:clean(o.text||'')})}catch(e){}
   let text=o.text||'',announce=false;
   if(!clean(text)){if(!S.readEmpty)return;text=o.announce;announce=true}
-  add({name:o.name,text,amt:o.amt,src:o.src,announce});
+  add({name:o.name,text,amt:o.amt,src:o.src,announce,viewer:!announce});
 }
 
 /* ---------- queue ---------- */
 function add(o,front){
   const text=clean(o.text);if(!text)return;
-  const it={id:++seq,name:String(o.name||'Anonymous').slice(0,25),text,amt:o.amt||'',src:o.src||'Manual',ok:!(S.approve&&o.chat),sample:!!o.sample,announce:!!o.announce,he:S.autoHe&&isHe(text)};
+  const it={id:++seq,name:clean(String(o.name||'').slice(0,40)).slice(0,25)||'Someone',text,amt:o.amt||'',src:o.src||'Manual',chat:!!o.chat,ok:!(S.approve&&(o.chat||o.viewer)),sample:!!o.sample,announce:!!o.announce,he:S.autoHe&&isHe(text)};
   front?Q.unshift(it):Q.push(it);
   render();pump();
 }
@@ -2957,12 +2967,12 @@ function twitch(){
         if(/^(sub|resub|subgift|submysterygift)$/.test(mid)){const cnt=+tags['msg-param-mass-gift-count']||1,mo=+tags['msg-param-cumulative-months']||0;
           event('subs',{name,text,announce:tags['system-msg']||name+' subscribed',src:'Twitch sub',fx:/gift/.test(mid)?'gift':mid==='resub'?'resub':'sub',count:/gift/.test(mid)?cnt:0,months:mo})}
         continue}
-      const b=tags.badges||'',roles=[];
-      if(/broadcaster/.test(b))roles.push('broadcaster');if(tags.mod==='1'||/moderator/.test(b))roles.push('mod');
-      if(/vip/.test(b))roles.push('vip');if(tags.subscriber==='1'||/subscriber|founder/.test(b))roles.push('sub');
+      const bs=new Set((tags.badges||'').split(',').map(x=>x.split('/')[0]).filter(Boolean)),roles=[],login=(m[2]||tags.login||'').toLowerCase();
+      if(bs.has('broadcaster')||login===ch)roles.push('broadcaster');if(tags.mod==='1'||bs.has('moderator')||bs.has('lead_moderator'))roles.push('mod');
+      if(bs.has('vip')||tags.vip==='1')roles.push('vip');if(tags.subscriber==='1'||bs.has('subscriber')||bs.has('founder'))roles.push('sub');
       const bits=+tags.bits||0;
       if(bits){text=text.replace(/\b[a-z]+\d+\b/gi,'').trim();event('bits',{name,text,value:bits,amt:bits+' bits',announce:`${name} cheered ${bits} bits`,src:'Twitch bits',fx:'bits'});continue}
-      chat('Twitch',name,roles,text);
+      chat('Twitch',name,roles,text,login);
     }}});
   return c;
 }
@@ -3024,7 +3034,7 @@ async function kick(){
         const s=d.sender||{},roles=[];
         for(const b of s.identity?.badges||[]){const t=b.type;if(t==='broadcaster')roles.push('broadcaster');if(t==='moderator')roles.push('mod');if(t==='vip')roles.push('vip');if(t==='subscriber'||t==='founder'||t==='og')roles.push('sub')}
         if(s.slug===slug)roles.push('broadcaster');
-        chat('Kick',s.username||'Someone',roles,String(d.content||'').replace(/\[emote:\d+:[^\]]*\]/g,'').trim());
+        chat('Kick',s.username||'Someone',roles,String(d.content||'').replace(/\[emote:\d+:[^\]]*\]/g,'').trim(),String(s.username||'').toLowerCase());
       } else if(/GiftedSubscriptions|GotGiftSubscriptions/.test(name)){
         const nm=d.gifter_username||'Someone',n=(d.gifted_usernames||d.usernames||[]).length||1;
         if(once('g'+nm+n))event('subs',{name:nm,text:'',announce:`${nm} gifted ${n} sub${n>1?'s':''}`,src:'Kick gift',fx:'gift',count:n});

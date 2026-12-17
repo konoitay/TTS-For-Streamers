@@ -5,3 +5,7 @@
 The voices themselves are downloaded from Hugging Face the first time they are used:
 - Piper voices, https://huggingface.co/rhasspy/piper-voices (MIT), including the Hebrew voice he_IL-saspeech-medium.
 - Noa, https://huggingface.co/thewh1teagle/piper-he-noa (CC BY 4.0).
+
+## Studio Hebrew voices
+
+Omer, Liat and the tourist voices run on [pocket-tts-onnx](https://github.com/thewh1teagle/pocket-tts-onnx) by thewh1teagle (CC BY 4.0), an ONNX export of [Kyutai's Pocket TTS](https://github.com/kyutai-labs/pocket-tts) with a Hebrew adapter. The model is fetched from https://huggingface.co/thewh1teagle/pocket-tts-onnx on first use.
