@@ -505,6 +505,9 @@ body.ov .drawer,body.ov .scrim{display:none}
 .hq{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--soft);margin-top:10px}
 .hq span{margin-right:6px}.hq i{width:20px;height:6px;border-radius:3px;background:var(--line)}.hq i.on{background:#3dd68c}.hq em{font-style:normal;margin-left:8px;color:var(--ink)}
 .keyhelp ol{padding-left:18px;margin:6px 0}.keyhelp li{margin-bottom:4px}.keyhelp b{color:var(--ink)}
+.aibox .aiprog{height:6px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:8px}
+.aibox .aiprog i{display:block;height:100%;width:0;background:var(--accent,#e5484d);transition:width .3s}
+.aibox.ready .aiprog i{width:100%;background:#30a46c}
 </style>
 </head>
 <body>
@@ -613,7 +616,8 @@ body.ov .drawer,body.ov .scrim{display:none}
     <div id="voiceMain">
       <label for="prov">Voice provider</label>
       <select id="prov">
-        <option value="se">Free online voices (no setup)</option>
+        <option value="ai">Free AI voices (natural, no key, any browser)</option>
+        <option value="se">Classic stream voices (Brian, Amy)</option>
         <option value="edge">Browser voices (Edge has natural Hebrew)</option>
         <option value="az">Microsoft Azure (natural Hebrew, free key)</option>
         <option value="gc">Google Cloud (30+ natural Hebrew, free key)</option>
@@ -629,6 +633,10 @@ body.ov .drawer,body.ov .scrim{display:none}
       <div class="sp"><label for="vEn">English voice</label><select id="vEn"></select></div>
       <div class="sp"><label for="vHe">Hebrew voice</label><select id="vHe"></select></div>
       <div class="row sp"><button id="testBtn">Test English</button><button id="testHe">Test Hebrew</button></div>
+      <div id="aiBox" class="aibox sp" hidden>
+        <div class="aiprog"><i id="aiBar"></i></div>
+        <div class="row" style="align-items:center"><p class="note" id="aiNote" style="margin:0;flex:1">Voices download once the first time, then load in seconds.</p><button id="aiPre" style="flex:0 0 auto">Download now</button></div>
+      </div>
     </div>
     <label class="tog sp"><input type="checkbox" id="autoHe"> Use the Hebrew voice for Hebrew messages</label>
     <div class="grid2 sp">
@@ -2177,6 +2185,240 @@ window.VBTour={
 })();
 
 </script>
+<script type="text/plain" id="vbAiWorker">
+/* Voicebox free AI voices worker: Piper voices (rhasspy/piper-voices, MIT) run in the browser with
+   ONNX Runtime Web. English text is phonemized with espeak-ng (piper-phonemize WASM). Hebrew text is
+   phonemized with ReNikud (renikud/renikud, CC BY 4.0), which predicts consonants, vowels and stress,
+   matching the Phonikud IPA that the he_IL-saspeech Piper voice was trained on. */
+var VB_CFG = self.VB_CFG || {};
+var ORT_BASE = VB_CFG.ort || 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
+var PH_BASE = VB_CFG.ph || 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
+var HF = VB_CFG.hf || 'https://huggingface.co/rhasspy/piper-voices/resolve/main/';
+var RN_URLS = VB_CFG.rn || [
+  'https://raw.githubusercontent.com/konoitay/TTS-For-Streamers/main/models/renikud.onnx',
+  'https://raw.githubusercontent.com/konoitay/TTS-For-Streamers/claude/project-thread-72jo4k/models/renikud.onnx',
+  'https://raw.githubusercontent.com/glook9001/hebrew-tts-demo/main/model/g2p/renikud.onnx'];
+var CACHE = 'voicebox-ai-v1';
+
+var ortP = null, phP = null, rnP = null, voiceP = {};
+function post(m, tr) { self.postMessage(m, tr || []); }
+function prog(label, got, total) { post({ t: 'prog', label: label, got: got, total: total }); }
+
+async function fetchBuf(url, label) {
+  var r = await fetch(url);
+  if (!r.ok) throw new Error(label + ': HTTP ' + r.status);
+  var total = +r.headers.get('content-length') || 0;
+  if (!r.body || !r.body.getReader) { var b0 = new Uint8Array(await r.arrayBuffer()); prog(label, b0.length, b0.length); return b0; }
+  var rd = r.body.getReader(), parts = [], got = 0, last = 0;
+  for (;;) {
+    var x = await rd.read(); if (x.done) break;
+    parts.push(x.value); got += x.value.length;
+    if (got - last > 400000) { last = got; prog(label, got, total); }
+  }
+  var b = new Uint8Array(got), o = 0;
+  for (var i = 0; i < parts.length; i++) { b.set(parts[i], o); o += parts[i].length; }
+  prog(label, got, got);
+  return b;
+}
+async function cached(urls, label) {
+  urls = [].concat(urls);
+  var c = null, err = null;
+  try { if (self.caches) c = await caches.open(CACHE); } catch (e) { c = null; }
+  for (var i = 0; i < urls.length; i++) {
+    var u = urls[i];
+    try {
+      if (c) { var m = await c.match(u); if (m) return new Uint8Array(await m.arrayBuffer()); }
+      var b = await fetchBuf(u, label);
+      if (c) { try { await c.put(u, new Response(b.slice())); } catch (e) {} }
+      return b;
+    } catch (e) { err = e; }
+  }
+  throw err || new Error('Could not download ' + label);
+}
+
+function loadOrt() {
+  if (!ortP) ortP = (async function () {
+    if (!self.ort) importScripts(ORT_BASE + 'ort.min.js');
+    try{ort.env.wasm.wasmPaths = ORT_BASE;}catch(e){}
+    ort.env.wasm.numThreads = 1;
+    return ort;
+  })().catch(function (e) { ortP = null; throw e; });
+  return ortP;
+}
+
+/* espeak-ng phonemizer for English */
+function loadPh() {
+  if (!phP) phP = (async function () {
+    if (!self.createPiperPhonemize) importScripts(PH_BASE + '.js');
+    var wasm = await cached(PH_BASE + '.wasm', 'English pronunciation');
+    var data = await cached(PH_BASE + '.data', 'English pronunciation data');
+    return { wasm: wasm, data: data };
+  })().catch(function (e) { phP = null; throw e; });
+  return phP;
+}
+async function espeakIds(text, voice) {
+  var P = await loadPh();
+  return await new Promise(function (res, rej) {
+    var done = false;
+    createPiperPhonemize({
+      wasmBinary: P.wasm,
+      getPreloadedPackage: function () { return P.data.buffer.slice(P.data.byteOffset, P.data.byteOffset + P.data.byteLength); },
+      locateFile: function (u) { return u.endsWith('.wasm') ? PH_BASE + '.wasm' : u.endsWith('.data') ? PH_BASE + '.data' : u; },
+      print: function (d) { if (done) return; done = true; try { res(JSON.parse(d).phoneme_ids); } catch (e) { rej(e); } },
+      printErr: function () {}
+    }).then(function (m) {
+      m.callMain(['-l', voice, '--input', JSON.stringify([{ text: text }]), '--espeak_data', '/espeak-ng-data']);
+      setTimeout(function () { if (!done) rej(new Error('Pronunciation failed')); }, 4000);
+    }, rej);
+  });
+}
+
+/* ReNikud: Hebrew letters -> IPA with stress */
+var RN_META = {"vocab":{"b":6,"[SEP]":2,"*":50,"-":53,"ם":87,";":57,"|":70,"d":8,"ף":93,",":52,"`":68,"&":46,"\\":64,"{":69,"x":28,"'":47,"ח":81,"[PAD]":0,".":54,"f":10,"=":59,"ס":91,"ק":97,"m":17,"׳":102,"1":32,"q":21,"מ":88,"a":5,"ע":92,"״":103,"u":25,"[":63,"[CLS]":1,"}":71,"ג":76,"ד":77,"7":38,"ט":82,"i":13,"נ":90,"8":39,"n":18,"%":45,"ה":78,"/":55,"6":37,"2":33,"ז":80,"l":16," ":73,"ך":84,"4":35,"_":67,"]":65,"<":58,"t":24,"צ":96,"ש":99,"z":30,"5":36,"o":19,"~":72,"־":101,"(":48,")":49,"א":74,"[MASK]":4,"g":11,"ל":86,"v":26,"0":31,"s":23,"ץ":95,"#":43,"\"":42,"ב":75,"h":12,"!":41,"r":22,"^":66,"כ":85,"@":62,"ן":89,"y":29,"ת":100,"e":9,"י":83,"ו":79,":":56,"w":27,"פ":94,"j":14,"c":7,"k":15,"?":61,"[UNK]":3,"+":51,"ר":98,">":60,"9":40,"3":34,"p":20,"$":44},
+  "cons":["∅","b","v","d","h","z","χ","t","j","k","l","m","n","s","f","p","ts","tʃ","w","ʔ","ɡ","ʁ","ʃ","ʒ","dʒ"],
+  "vow":["∅","a","e","i","o","u"],
+  "lcc":{"א":[19,0],"ב":[1,2],"ג":[20,24],"ד":[3],"ה":[4,0],"ו":[2,18,0],"ז":[5,23],"ח":[6],"ט":[7],"י":[8,0],"כ":[9,6],"ך":[9,6],"ל":[10],"מ":[11],"ם":[11],"נ":[12],"ן":[12],"ס":[13],"ע":[19,0],"פ":[15,14],"ף":[15,14],"צ":[16,17],"ץ":[16,17],"ק":[9],"ר":[21],"ש":[22,13],"ת":[7]},
+  "geresh":{"ץ":"tʃ","צ":"tʃ","ז":"ʒ","ג":"dʒ"}};
+function loadRn() {
+  if (!rnP) rnP = (async function () {
+    var o = await loadOrt();
+    var b = await cached(RN_URLS, 'Hebrew pronunciation');
+    return await o.InferenceSession.create(b, { executionProviders: ['wasm'] });
+  })().catch(function (e) { rnP = null; throw e; });
+  return rnP;
+}
+var isHeL = function (c) { var o = c.charCodeAt(0); return o >= 0x05d0 && o <= 0x05ea; };
+async function hebrewIpa(text) {
+  var o = await loadOrt(), s = await loadRn(), M = RN_META;
+  text = text.normalize('NFD').replace(/[\u0591-\u05c7]/g, '').replace(/[׳’`´]/g, "'").replace(/[״”“]/g, '"');
+  var chars = Array.from(text).map(function (c) { return { c: c, L: isHeL(c) }; });
+  var ids = [1].concat(chars.map(function (x) { var v = M.vocab[x.c]; return v == null ? 3 : v; }), [2]);
+  var n = ids.length;
+  var out = await s.run({
+    input_ids: new o.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, n]),
+    attention_mask: new o.Tensor('int64', new BigInt64Array(n).fill(1n), [1, n])
+  });
+  var CL = out.consonant_logits.data, VL = out.vowel_logits.data, SL = out.stress_logits.data;
+  var nc = M.cons.length, nv = M.vow.length, allV = [0, 1, 2, 3, 4, 5];
+  var best = function (L, base, allowed) { var k = allowed[0], bv = -Infinity; for (var i = 0; i < allowed.length; i++) { var v = L[base + allowed[i]]; if (v > bv) { bv = v; k = allowed[i]; } } return k; };
+  var res = '', i = 0;
+  while (i < chars.length) {
+    if (!chars[i].L) { var c = chars[i].c; if (c !== "'" && c !== '"') res += c; i++; continue; }
+    var s0 = i; while (i < chars.length && chars[i].L || (i < chars.length && (chars[i].c === "'" || chars[i].c === '"') && chars[i + 1] && chars[i + 1].L)) i++;
+    if (i < chars.length && chars[i].c === "'") i++;
+    var sp = -1, sv = -Infinity;
+    for (var j = s0; j < i; j++) if (chars[j].L) { var v = SL[(j + 1) * 2 + 1]; if (v > sv) { sv = v; sp = j; } }
+    for (var j2 = s0; j2 < i; j2++) {
+      var x = chars[j2]; if (!x.L) continue;
+      var t = j2 + 1;
+      var ci = best(CL, t * nc, M.lcc[x.c] || [...Array(nc).keys()]), vi = best(VL, t * nv, allV);
+      var cons = M.cons[ci], vow = M.vow[vi];
+      if (M.geresh[x.c] && chars[j2 + 1] && chars[j2 + 1].c === "'") cons = M.geresh[x.c];
+      var st = j2 === sp, fin = !(chars[j2 + 1] && chars[j2 + 1].L);
+      if (x.c === 'ח' && fin && vow === 'a') res += (st ? 'ˈ' : '') + 'aχ';
+      else res += (cons !== '∅' ? cons : '') + (st ? 'ˈ' : '') + (vow !== '∅' ? vow : '');
+    }
+  }
+  return res;
+}
+function ipaIds(ipa, map) {
+  var ids = [1, 0];
+  for (var ch of ipa.replace(/ɡ/g, 'g').replace(/\s+/g, ' ').trim()) {
+    var v = map[ch]; if (!v) continue;
+    ids.push(v[0], 0);
+  }
+  ids.push(2);
+  return ids;
+}
+
+/* Piper voices */
+function loadVoice(u, label) {
+  if (!voiceP[u]) voiceP[u] = (async function () {
+    var o = await loadOrt();
+    var cfg = JSON.parse(new TextDecoder().decode(await cached(u + '.json', label || 'voice')));
+    var b = await cached(u, label || 'voice');
+    var sess = await o.InferenceSession.create(b, { executionProviders: ['wasm'] });
+    return { cfg: cfg, sess: sess };
+  })().catch(function (e) { delete voiceP[u]; throw e; });
+  return voiceP[u];
+}
+function speakerId(cfg, sid) {
+  if (sid == null || sid === '') return cfg.default_speaker_id || 0;
+  if (/^\d+$/.test(String(sid))) return +sid;
+  var m = cfg.speaker_id_map || {}, k = Object.keys(m).find(function (x) { return x.toLowerCase() === String(sid).toLowerCase(); });
+  return k != null ? m[k] : (cfg.default_speaker_id || 0);
+}
+async function infer(V, ids, sid, rate) {
+  var o = await loadOrt(), inf = V.cfg.inference || {};
+  var feeds = {
+    input: new o.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, ids.length]),
+    input_lengths: new o.Tensor('int64', BigInt64Array.from([ids.length], BigInt), [1]),
+    scales: new o.Tensor('float32', Float32Array.from([inf.noise_scale == null ? .667 : inf.noise_scale, (inf.length_scale || 1) / (rate || 1), inf.noise_w == null ? .8 : inf.noise_w]), [3])
+  };
+  if (V.cfg.num_speakers > 1) feeds.sid = new o.Tensor('int64', BigInt64Array.from([speakerId(V.cfg, sid)], BigInt), [1]);
+  var r = await V.sess.run(feeds);
+  return r.output.data;
+}
+function splitText(t) {
+  var out = [], s = String(t).match(/[^.!?\n]+[.!?]*|[.!?]+/g) || [t], cur = '';
+  for (var i = 0; i < s.length; i++) { if ((cur + s[i]).length > 280 && cur) { out.push(cur); cur = ''; } cur += s[i]; }
+  if (cur.trim()) out.push(cur);
+  return out.map(function (x) { return x.trim(); }).filter(Boolean);
+}
+async function synth(seg, rate) {
+  var V = await loadVoice(seg.url, seg.label), sid = seg.sid;
+  var pcm = [];
+  for (var part of splitText(seg.text)) {
+    var ids = seg.he ? ipaIds(await hebrewIpa(part), V.cfg.phoneme_id_map) : await espeakIds(part, (V.cfg.espeak && V.cfg.espeak.voice) || 'en-us');
+    if (ids.length > 3) pcm.push(await infer(V, ids, sid, rate));
+  }
+  return { pcm: pcm, sr: V.cfg.audio.sample_rate };
+}
+function resample(x, from, to) {
+  if (from === to) return x;
+  var n = Math.round(x.length * to / from), y = new Float32Array(n), k = from / to;
+  for (var i = 0; i < n; i++) { var p = i * k, a = Math.floor(p), f = p - a; y[i] = (x[a] || 0) * (1 - f) + (x[a + 1] || 0) * f; }
+  return y;
+}
+function wav(samples, rate) {
+  var b = new ArrayBuffer(44 + samples.length * 2), v = new DataView(b);
+  var w = function (o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, b.byteLength - 8, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, samples.length * 2, true);
+  var peak = 0; for (var i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+  var g = peak > 0 ? Math.min(4, 0.95 / peak) : 1;
+  for (var j = 0; j < samples.length; j++) v.setInt16(44 + j * 2, Math.round(Math.max(-1, Math.min(1, samples[j] * g)) * 32767), true);
+  return b;
+}
+
+self.onmessage = async function (e) {
+  var m = e.data;
+  try {
+    if (m.t === 'say') {
+      var SR = 22050, all = [];
+      for (var i = 0; i < m.segs.length; i++) {
+        var r = await synth(m.segs[i], m.rate);
+        for (var p of r.pcm) { all.push(resample(p, r.sr, SR)); all.push(new Float32Array(Math.round(SR * 0.12))); }
+      }
+      var len = all.reduce(function (a, x) { return a + x.length; }, 0), buf = new Float32Array(len), o = 0;
+      for (var x of all) { buf.set(x, o); o += x.length; }
+      if (!len) throw new Error('Nothing to say');
+      var w = wav(buf, SR);
+      post({ t: 'done', id: m.id, wav: w }, [w]);
+    } else if (m.t === 'preload') {
+      for (var k of m.voices) await loadVoice(k.url, k.label);
+      if (m.he) await loadRn();
+      if (m.en) await loadPh();
+      post({ t: 'ready', id: m.id });
+    } else if (m.t === 'ipa') {
+      post({ t: 'done', id: m.id, ipa: await hebrewIpa(m.text) });
+    }
+  } catch (err) {
+    post({ t: 'err', id: m.id, msg: String(err && err.message || err) });
+  }
+};
+
+</script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -2192,7 +2434,7 @@ const OV=[['British',[['Brian','Brian, man'],['Amy','Amy, woman'],['Emma','Emma,
 const SEV=OV.flatMap(g=>g[1].map(x=>x[0]));
 const isHe=t=>(String(t).match(/[\u0590-\u05FF]/g)||[]).length>(String(t).match(/[A-Za-z]/g)||[]).length;
 const RULES0={broadcaster:'off',mod:'cmd',vip:'off',sub:'off',chosen:'cmd',everyone:'off'};
-const D={prov:(location.protocol==='file:'?'se':'edge'),keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:[]},ven:{se:'Brian',edge:'',az:'',gc:'',el:''},vhe:{se:'g:iw',edge:'',az:'',gc:'',el:''},autoHe:true,rate:1,pitch:1,vol:1,randomVoice:false,readName:true,
+const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:[]},ven:{ai:'en_US-ryan-high',se:'Brian',edge:'',az:'',gc:'',el:''},vhe:{ai:'he:shaul',se:'g:iw',edge:'',az:'',gc:'',el:''},autoHe:true,rate:1,pitch:1,vol:1,randomVoice:false,readName:true,
   ...RULES0,rulesV:2,chosenList:'',cmd:'!tts',cool:0,approve:false,
   bitsOn:true,bitsMin:100,kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
   twitch:'',kick:'',kickId:'',kickChan:'',kickKey:'',tipProv:'none',tipTok:'',autoConn:true,
@@ -2209,8 +2451,9 @@ if(S.engine&&!S.provSet){S.prov=S.engine==='browser'?'edge':S.engine==='gc'?'gc'
 S.keys={...D.keys,...S.keys};S.vl={...D.vl,...S.vl};S.ven={...D.ven,...S.ven};S.vhe={...D.vhe,...S.vhe};
 if(String(S.vhe.se).includes('|'))S.vhe.se='g:iw';
 if(S.rulesV!==2){Object.assign(S,RULES0);S.rulesV=2}
+if(S.provV!==3){if(S.prov==='se'||S.prov==='edge')S.prov='ai';S.provV=3}
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
-const canNet=location.protocol==='file:'||OBS||/^https?:\/\/(localhost|127\.)/.test(location.href);
+const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
 const save=()=>{if(OBS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 let seBroken=false,Q=[],H=[],cur=null,paused=!OBS,voices=[],seq=0,token=0,hideT=0,fallT=0,guardT=0,audio=null;
@@ -2222,6 +2465,7 @@ const toast=m=>{if(OBS)return;toastEl.textContent=m;toastEl.classList.add('show'
 /* ---------- voices v5: providers ---------- */
 const GC='https://texttospeech.googleapis.com/v1';
 const PROV={
+ ai:{q:4,ql:'Natural, free',note:'Free AI voices that run on your own computer: no account, no key, and they work in Brave, Chrome, Edge, Firefox and inside OBS. Natural Hebrew (Shaul and Noa) and 60+ English voices with American, British, Scottish, Irish, Indian, Australian and other accents. Each voice downloads once (about 60 to 75 MB).'},
  se:{q:1,ql:'Basic, robotic',note:'No setup. English: Brian, Amy and the other well-known stream voices. Hebrew: Google’s basic voice, which sounds robotic. Plays inside OBS.'},
  edge:{q:4,ql:'Natural in Edge only',note:'Voices built into your browser. Microsoft Edge has natural Hebrew voices, Avri (man) and Hila (woman), for free. Brave, Chrome and OBS usually have no Hebrew voice. These don’t play inside OBS, so use window capture.'},
  az:{q:4,ql:'Natural',key:1,note:'Microsoft’s neural voices: natural Hebrew Avri (man) and Hila (woman), plus multilingual voices and 100+ English voices in every accent. Free tier: 500,000 characters a month. Plays inside OBS.',
@@ -2230,6 +2474,69 @@ const PROV={
    help:'<ol><li>Go to <a href="https://console.cloud.google.com/apis/library/texttospeech.googleapis.com" target="_blank" rel="noopener">Google Cloud Text-to-Speech</a> and sign in.</li><li>Create a project if asked, then press <b>Enable</b>. Google asks for a card, but the free monthly characters are far more than a stream uses.</li><li>Open <b>APIs and services</b>, then <b>Credentials</b>, then <b>Create credentials</b>, then <b>API key</b>. Restrict it to the Text-to-Speech API.</li><li>Paste the key here and press <b>Load voices</b>.</li></ol>'},
  el:{q:5,ql:'Most human, with emotion',key:1,note:'The most human-sounding voices, with real emotion and breathing. Any voice in your library speaks Hebrew (it uses the Eleven v3 model for Hebrew). Free plan: about 10,000 characters a month; paid plans for more. Plays inside OBS.',
    help:'<ol><li>Sign up at <a href="https://elevenlabs.io" target="_blank" rel="noopener">elevenlabs.io</a>.</li><li>Open your profile, then <b>API keys</b>, and create a key with Text to Speech and Voices access.</li><li>Paste it here and press <b>Load voices</b>. Add more voices from their Voice Library, then press Load again.</li></ol>'}};
+/* free AI voices: Piper (rhasspy/piper-voices, MIT; piper-he-noa, CC BY 4.0) */
+const PV='https://huggingface.co/rhasspy/piper-voices/resolve/main/';
+const pvu=k=>{const p=k.split('-'),l=p[0];return PV+l.split('_')[0]+'/'+l+'/'+p[1]+'/'+p[2]+'/'+k+'.onnx'};
+const AIHE=[['he:shaul','Shaul, man',PV+'he/he_IL/saspeech/medium/he_IL-saspeech-medium.onnx',''],
+  ['he:noa','Noa, woman','https://huggingface.co/thewh1teagle/piper-he-noa/resolve/main/he_IL-noa-medium.onnx','noa']];
+const AIEN=[
+ ['American',[['en_US-ryan-high','Ryan, man'],['en_US-lessac-high','Lessac, woman'],['en_US-amy-medium','Amy, woman'],['en_US-joe-medium','Joe, man'],['en_US-kristin-medium','Kristin, woman'],['en_US-john-medium','John, man'],['en_US-bryce-medium','Bryce, man'],['en_US-norman-medium','Norman, older man'],['en_US-ljspeech-high','Linda, woman, audiobook'],['en_US-hfc_female-medium','Hannah, woman'],['en_US-hfc_male-medium','Hank, man'],['en_US-sam-medium','Sam, man'],['en_US-kusal-medium','Kusal, man']]],
+ ['British',[['en_GB-cori-high','Cori, woman'],['en_GB-alan-medium','Alan, man'],['en_GB-jenny_dioco-medium','Jenny, woman'],['en_GB-northern_english_male-medium','Northern English man'],['en_GB-alba-medium','Alba, Scottish woman'],['en_GB-southern_english_female-low','Southern English woman']]],
+ ['Moods (British, one download)',[['en_GB-semaine-medium#poppy','Poppy, cheerful woman'],['en_GB-semaine-medium#spike','Spike, grumpy man'],['en_GB-semaine-medium#obadiah','Obadiah, gloomy man'],['en_GB-semaine-medium#prudence','Prudence, calm woman']]],
+ ['UK, Irish and world accents (one download)',[['en_GB-vctk-medium#p237','Scottish man'],['en_GB-vctk-medium#p234','Scottish woman'],['en_GB-vctk-medium#p245','Irish man'],['en_GB-vctk-medium#p266','Irish woman'],['en_GB-vctk-medium#p292','Northern Irish man'],['en_GB-vctk-medium#p261','Northern Irish woman'],['en_GB-vctk-medium#p253','Welsh woman'],['en_GB-vctk-medium#p243','London man'],['en_GB-vctk-medium#p256','Birmingham man'],['en_GB-vctk-medium#p270','Yorkshire man'],['en_GB-vctk-medium#p269','Newcastle woman'],['en_GB-vctk-medium#p251','Indian man'],['en_GB-vctk-medium#p248','Indian woman'],['en_GB-vctk-medium#p326','Australian man'],['en_GB-vctk-medium#p335','New Zealand woman'],['en_GB-vctk-medium#p347','South African man'],['en_GB-vctk-medium#p314','South African woman'],['en_GB-vctk-medium#p302','Canadian man'],['en_GB-vctk-medium#p303','Canadian woman'],['en_GB-vctk-medium#p311','American man'],['en_GB-vctk-medium#p294','American woman']]],
+ ['English with a foreign accent (one download)',[['en_US-l2arctic-medium#ABA','Arabic accent, man'],['en_US-l2arctic-medium#ZHAA','Arabic accent, woman'],['en_US-l2arctic-medium#BWC','Chinese accent, man'],['en_US-l2arctic-medium#LXC','Chinese accent, woman'],['en_US-l2arctic-medium#ASI','Hindi accent, man'],['en_US-l2arctic-medium#SVBI','Hindi accent, woman'],['en_US-l2arctic-medium#HKK','Korean accent, man'],['en_US-l2arctic-medium#HJK','Korean accent, woman'],['en_US-l2arctic-medium#EBVS','Spanish accent, man'],['en_US-l2arctic-medium#NJS','Spanish accent, woman'],['en_US-l2arctic-medium#HQTV','Vietnamese accent, man'],['en_US-l2arctic-medium#PNV','Vietnamese accent, woman']]]];
+function aiVoice(id){
+  const h=AIHE.find(x=>x[0]===id);if(h)return{url:h[2],sid:h[3],label:'Hebrew voice '+h[1].split(',')[0]};
+  if(!id)id=D.ven.ai;const k=id.split('#')[0],e=AIEN.flatMap(g=>g[1]).find(x=>x[0]===id);
+  return{url:pvu(k),sid:id.split('#')[1]||'',label:'English voice '+(e?e[1].split(',')[0]:k)};
+}
+const VBAI=(()=>{
+  let w=null,n=0;const cb={};let onP=null;
+  function wk(){if(w)return w;
+    w=new Worker(URL.createObjectURL(new Blob([document.getElementById('vbAiWorker').textContent],{type:'text/javascript'})));
+    w.onmessage=e=>{const m=e.data;if(m.t==='prog'){onP&&onP(m);return}const c=cb[m.id];if(!c)return;delete cb[m.id];m.t==='err'?c.rej(new Error(m.msg)):c.res(m)};
+    w.onerror=e=>{e.preventDefault&&e.preventDefault();for(const k in cb){cb[k].rej(new Error('the AI voice engine stopped'));delete cb[k]}w=null};
+    return w}
+  const call=m=>new Promise((res,rej)=>{const id=++n;cb[id]={res,rej};try{wk().postMessage({...m,id})}catch(e){delete cb[id];rej(e)}});
+  return{say:(segs,rate)=>call({t:'say',segs,rate}).then(m=>URL.createObjectURL(new Blob([m.wav],{type:'audio/wav'}))),
+    preload:(voices,he,en)=>call({t:'preload',voices,he,en}),onProgress:f=>{onP=f}};
+})();
+const HN1=['אפס','אחת','שתיים','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע'],HN10=['','עשר','עשרים','שלושים','ארבעים','חמישים','שישים','שבעים','שמונים','תשעים'];
+const HNT=['עשר','אחת עשרה','שתים עשרה','שלוש עשרה','ארבע עשרה','חמש עשרה','שש עשרה','שבע עשרה','שמונה עשרה','תשע עשרה'];
+const HNK=['','אלף','אלפיים','שלושת אלפים','ארבעת אלפים','חמשת אלפים','ששת אלפים','שבעת אלפים','שמונת אלפים','תשעת אלפים','עשרת אלפים'];
+function heNum(n){
+  n=Math.floor(n);if(n<0)return 'מינוס '+heNum(-n);if(n<10)return HN1[n];if(n>=1e9)return String(n);
+  const parts=[];
+  if(n>=1e6){const m=Math.floor(n/1e6);parts.push(m===1?'מיליון':heNum(m)+' מיליון');n%=1e6}
+  if(n>=1000){const k=Math.floor(n/1000);parts.push(k<=10?HNK[k]:heNum(k)+' אלף');n%=1000}
+  if(n>=100){const h=Math.floor(n/100);parts.push(h===1?'מאה':h===2?'מאתיים':HN1[h]+' מאות');n%=100}
+  if(n>=20){parts.push(HN10[Math.floor(n/10)]);n%=10;if(n)parts.push(HN1[n])}
+  else if(n>=10)parts.push(HNT[n-10]);else if(n>0)parts.push(HN1[n]);
+  return parts.length>1?parts.slice(0,-1).join(' ')+' ו'+parts[parts.length-1]:parts[0]||HN1[0];
+}
+function aiSegs(text,he,name){
+  const en=aiVoice(pickVoice('ai',name,false)),hv=aiVoice(S.vhe.ai||D.vhe.ai);
+  const runs=[];let curL=he?'he':'en';
+  for(const w of text.split(/(\s+)/)){
+    const L=/[\u05D0-\u05EA]/.test(w)?'he':/[A-Za-z]/.test(w)?'en':null;
+    if(L)curL=L;const l=L||curL;
+    if(runs.length&&runs[runs.length-1].l===l)runs[runs.length-1].t+=w;else runs.push({l,t:w});
+  }
+  return runs.filter(r=>/[\p{L}\d]/u.test(r.t)).map(r=>{const v=r.l==='he'?hv:en;
+    const t=r.l==='he'?r.t.replace(/\d+(?:[.,]\d+)?/g,m=>heNum(parseFloat(m.replace(',','')))).replace(/%/g,' אחוז').replace(/[A-Za-z]/g,''):r.t;
+    return{url:v.url,sid:v.sid,label:v.label,he:r.l==='he',text:t.trim()}}).filter(x=>x.text);
+}
+let aiState='idle',aiLast='';
+VBAI.onProgress(m=>{aiLast=m.label;const b=$('aiBar'),nt=$('aiNote');if(!b)return;$('aiBox').classList.remove('ready');
+  const p=m.total?Math.round(m.got/m.total*100):0;b.style.width=(m.total?p:50)+'%';
+  nt.textContent=m.got>=m.total&&m.total?'Getting '+m.label+' ready…':'Downloading '+m.label+(m.total?` ${p}% of ${Math.round(m.total/1e6)} MB`:` ${(m.got/1e6).toFixed(0)} MB`)+' (one time only)'});
+function aiPreload(quiet){
+  if(!canNet||S.prov!=='ai'||aiState==='busy')return;
+  aiState='busy';const v=[aiVoice(S.vhe.ai||D.vhe.ai),aiVoice(S.ven.ai)];
+  if(!quiet)$('aiNote').textContent='Starting the download…';
+  VBAI.preload(v,true,true).then(()=>{aiState='ready';$('aiBox').classList.add('ready');$('aiNote').textContent='Free AI voices are ready: '+v.map(x=>x.label.replace(/^(English|Hebrew) voice /,'')).join(' and ')+'.'})
+    .catch(e=>{aiState='idle';$('aiBox').classList.remove('ready');$('aiNote').textContent='Couldn’t download '+(aiLast||'the voices')+': '+e.message+'. Check your internet, or allow huggingface.co if a blocker is on.'});
+}
 const GN={MALE:'man',FEMALE:'woman',NEUTRAL:'neutral'};
 const gcLab=(n,g)=>`${n.split('-').slice(2).join(' ')}, ${GN[g]||''}`;
 let dnL=null;try{dnL=new Intl.DisplayNames(['en'],{type:'language'})}catch(e){}
@@ -2240,6 +2547,7 @@ function loadVoices(){if(synth){voices=synth.getVoices();if(S.prov==='edge')fill
 if(synth){loadVoices();synth.addEventListener?.('voiceschanged',loadVoices)}
 const hash=s=>{let h=0;for(const c of String(s).toLowerCase())h=(h*31+c.charCodeAt(0))>>>0;return h};
 function lists(p){
+  if(p==='ai')return{en:AIEN.flatMap(([g,vs])=>vs.map(([v,l])=>[v,l,g])),he:AIHE.map(v=>[v[0],v[1],'Hebrew, natural'])};
   if(p==='se')return{en:OV.flatMap(([g,vs])=>vs.map(([v,l])=>[v,l,g])),he:[['g:iw','Google Hebrew (basic)','Hebrew']]};
   if(p==='edge'){const en=voices.filter(v=>/^en/i.test(v.lang));return{en:(en.length?en:voices).filter(v=>!isHeV(v)).map(v=>[v.voiceURI,vname(v),langName(v.lang)]),he:voices.filter(isHeV).map(v=>[v.voiceURI,vname(v),'Hebrew'])}}
   const L=(S.vl&&S.vl[p])||[];
@@ -2301,6 +2609,7 @@ function synthUrl(p,v,text,he){
   if(p==='az'){const x=s=>s.replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
     const ssml=`<speak version="1.0" xml:lang="${x(v.slice(0,5))}"><voice name="${x(v)}"><prosody rate="${pct((S.rate-1)*100)}" pitch="${pct((S.pitch-1)*50)}">${x(text)}</prosody></voice></speak>`;
     return fetch(`https://${S.azReg.trim().toLowerCase()}.tts.speech.microsoft.com/cognitiveservices/v1`,{method:'POST',headers:{'Ocp-Apim-Subscription-Key':k,'Content-Type':'application/ssml+xml','X-Microsoft-OutputFormat':'audio-24khz-48kbitrate-mono-mp3'},body:ssml}).then(blobUrl)}
+  if(p==='ai')return VBAI.say(aiSegs(text,he,synthUrl.name_||''),+S.rate);
   if(p==='el')return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(v)}?output_format=mp3_44100_64`,{method:'POST',headers:{'xi-api-key':k,'Content-Type':'application/json'},
     body:JSON.stringify({text,model_id:he?'eleven_v3':'eleven_flash_v2_5'})}).then(blobUrl);
   return Promise.resolve(onlineUrl(v,text));
@@ -2309,7 +2618,7 @@ function plan(it){
   const p=S.prov,he=it.he,L=[];
   if(p==='edge'){if(he&&!browserVoice('',true))L.push({k:'se',v:'g:iw'});L.push({k:'browser'});return L}
   const v=pickVoice(p,it.name,he);
-  if(v&&(p==='se'||(S.keys[p]||'').trim()))L.push({k:p,v});
+  if(v&&(p==='se'||p==='ai'||(S.keys[p]||'').trim()))L.push({k:p,v});
   if(p!=='se')L.push({k:'se',v:he?'g:iw':S.ven.se||'Brian'});
   L.push({k:'browser'});
   return L;
@@ -2409,7 +2718,8 @@ function play(it){
   const my=++token,pre=prefixFor(it),full=pre+it.text;
   const end=()=>{if(my!==token)return;token++;finish()};
   clearTimeout(guardT);
-  guardT=setTimeout(end,full.split(' ').length*60000/(100*S.rate)+15000);
+  const aiWait=S.prov==='ai'&&aiState!=='ready';if(aiWait&&canNet&&!OBS)toast('Getting the free AI voice ready. The first time takes a moment.');
+  guardT=setTimeout(end,full.split(' ').length*60000/(100*S.rate)+(aiWait?180000:15000));
   const start=()=>{if(my===token){$('stage').classList.add('speaking');window.VBViz&&VBViz.setActive(true)}};
   const steps=plan(it);
   const next=i=>{
@@ -2424,13 +2734,13 @@ function play(it){
     }
     const fail=e=>{if(my!==token)return;audio=null;
       if(!canNet){if(!warnedNet){warnedNet=true;toast('Online voices can\u2019t play in this preview, so a backup voice is used here.')}}
-      else if(PROV[st.k]&&PROV[st.k].key&&!warnedP[st.k]){warnedP[st.k]=1;toast('Your '+$('prov').selectedOptions[0].textContent.split(' (')[0]+' voice didn\u2019t play'+(e&&e.message?' ('+e.message+')':'')+', so a backup voice was used.')}
+      else if(PROV[st.k]&&(PROV[st.k].key||st.k==='ai')&&!warnedP[st.k]){warnedP[st.k]=1;toast('Your '+$('prov').selectedOptions[0].textContent.split(' (')[0]+' voice didn\u2019t play'+(e&&e.message?' ('+e.message+')':'')+', so a backup voice was used.')}
       next(i+1)};
-    const src=synthUrl(st.k,st.v,full,it.he);
+    synthUrl.name_=it.name;const src=synthUrl(st.k,st.v,full,it.he);
     src.then(url=>{
       if(my!==token)return;
       const a=audio=new Audio(url);
-      a.volume=+S.vol;a.preservesPitch=true;a.playbackRate=(st.k==='gc'||st.k==='az')?1:Math.min(2,Math.max(.5,+S.rate));
+      a.volume=+S.vol;a.preservesPitch=true;a.playbackRate=(st.k==='gc'||st.k==='az'||st.k==='ai')?1:Math.min(2,Math.max(.5,+S.rate));
       const pf=pre.length/full.length,cum=[];let tot=0;for(const w of words){tot+=w.e-w.s+1;cum.push(tot)}
       a.ontimeupdate=()=>{if(my!==token||!a.duration)return;const f=(a.currentTime/a.duration-pf)/(1-pf);if(f<0)return;
         const n=cum.findIndex(c=>c/tot>=f);mark(n<0?words.length-1:n)};
@@ -2638,7 +2948,7 @@ function syncUI(){
   const P=PROV[S.prov];$('prov').value=S.prov;$('engNote').textContent=P.note;$('keyRow').hidden=!P.key;$('regBox').hidden=S.prov!=='az';
   $('pKey').value=S.keys[S.prov]||'';if($('keyHelp').dataset.p!==S.prov){$('keyHelp').innerHTML=P.help||'';$('keyHelp').dataset.p=S.prov}
   $('hq').innerHTML='<span>Hebrew</span>'+[1,2,3,4,5].map(i=>`<i class="${i<=P.q?'on':''}"></i>`).join('')+`<em>${P.ql}</em>`;
-  $('pitch').disabled=S.prov==='se'||S.prov==='el';
+  $('pitch').disabled=S.prov==='se'||S.prov==='el'||S.prov==='ai';$('aiBox').hidden=S.prov!=='ai';
   $('tokRow').hidden=S.tipProv==='none';
   $('tokLab').textContent=S.tipProv==='se'?'StreamElements JWT token':'Streamlabs socket API token';
   $('tokHelp').textContent=S.tipProv==='se'?'Find it in the StreamElements dashboard under your profile, Channels, Show secrets.':S.tipProv==='sl'?'Find it in the Streamlabs dashboard under Settings, API settings, API tokens.':'';
@@ -2648,11 +2958,12 @@ function syncUI(){
 nums.forEach(k=>$(k).addEventListener('input',()=>{const v=parseFloat($(k).value);if(!isNaN(v))S[k]=v;save();syncUI()}));
 texts.forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;if(k==='kick'){S.kickId='';S.kickChan='';$('kickId').value=''}if(k==='kickId'){S.kickChan='';$('kickHelp').hidden=true}save();if(['accent','pos','enter','viz','alertPos'].includes(k))syncUI()}));
 bools.forEach(k=>$(k).addEventListener('change',()=>{S[k]=$(k).checked;save();syncUI();if(k==='approve'&&!S[k]){Q.forEach(i=>i.ok=true);render();pump()}}));
-$('prov').addEventListener('change',()=>{S.prov=$('prov').value;save();syncUI();fillVoices()});
+$('prov').addEventListener('change',()=>{S.prov=$('prov').value;save();syncUI();fillVoices();if(S.prov==='ai')aiPreload()});
+$('aiPre').onclick=()=>aiPreload();
 $('pKey').addEventListener('input',()=>{S.keys={...S.keys,[S.prov]:$('pKey').value};save()});
 $('pLoad').onclick=loadList;
-$('vEn').addEventListener('change',()=>{S.ven={...S.ven,[S.prov]:$('vEn').value};save()});
-$('vHe').addEventListener('change',()=>{S.vhe={...S.vhe,[S.prov]:$('vHe').value};save()});
+$('vEn').addEventListener('change',()=>{S.ven={...S.ven,[S.prov]:$('vEn').value};save();if(S.prov==='ai'){aiState='idle';aiPreload()}});
+$('vHe').addEventListener('change',()=>{S.vhe={...S.vhe,[S.prov]:$('vHe').value};save();if(S.prov==='ai'){aiState='idle';aiPreload()}});
 $('themeGrid').innerHTML=VB_THEMES.map(t=>`<button data-th="${t.id}" title="${esc(t.desc)}"><span class="sw" style="--bg:${t.swatch.bg};--fg:${t.swatch.fg};font-family:'${t.font||'Inter Tight'}',Rubik,sans-serif">Aa שלום</span><b>${esc(t.name)}</b></button>`).join('');
 $('themeGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.theme=b.dataset.th;T.theme=true;save();syncUI();
   const it=cur||Q[0]||H[0];if(it&&!cur){$('card').classList.remove('show');showCard(it);mark(-1)}});
@@ -2764,6 +3075,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSet()});
 /* ---------- boot ---------- */
 if(window.VBViz)VBViz.init($('vz'));if(window.VBFX)VBFX.init($('stage'));
 syncUI();fillVoices();
+if(S.prov==='ai'&&canNet)setTimeout(()=>aiPreload(true),1200);
 if(OBS){document.body.classList.add('obs');document.documentElement.style.cssText='color-scheme:normal;background:transparent';overlay(true)}
 if(canNet&&S.autoConn){if(S.twitch)conns.tw=twitch();if(S.tipProv!=='none'&&S.tipTok)conns.tp=tips();if(S.kick)kick().then(c=>{conns.kk=c;btnTxt()})}
 btnTxt();
