@@ -541,7 +541,7 @@ header{justify-content:flex-start}.hbtn{margin-inline-start:auto}
 .galr button{min-height:38px;padding:0 12px;font-size:13px;flex:0 0 auto}
 .galr button.play::before{content:"\25B6\FE0E  "}.galr button.play.go::before{content:"\25A0\FE0E  "}
 .galc details{margin-top:14px}.galc details ul{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:var(--soft)}.galc details li{margin:4px 0}
-.galc .row{margin-top:16px}.dlask .row{margin-top:10px}.dlask+.vstat{display:none}
+.galc .row{margin-top:16px}.dlask .row{margin-top:10px}.dlask:not([hidden])+.vstat{display:none}
 .vstat{margin-top:12px;font-size:13px;color:var(--soft);line-height:1.45}
 .vprog{height:5px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:7px}
 .vprog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
@@ -561,6 +561,16 @@ details.grp[open]{padding-bottom:14px}
 .nudge{position:relative;animation:nudge 1.4s ease-in-out infinite;box-shadow:0 0 0 2px var(--accent,#e5484d)}
 @keyframes nudge{0%,100%{box-shadow:0 0 0 2px var(--accent,#e5484d),0 0 0 0 rgba(229,72,77,.55)}50%{box-shadow:0 0 0 2px var(--accent,#e5484d),0 0 0 10px rgba(229,72,77,0)}}
 @media(prefers-reduced-motion:reduce){.nudge{animation:none}}
+.stage.no-card .tcard{display:none!important}
+.stage.txt-strong .tcard .msg,.stage.txt-strong .tcard .who{text-shadow:0 2px 2px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.75)}
+.cbox{position:absolute;z-index:3;width:min(380px,40%);display:flex;flex-direction:column;gap:6px;pointer-events:none;font-size:calc(15px*var(--cbs,1))}
+.cbox.p-tr{top:56px;right:24px}.cbox.p-tl{top:56px;left:24px}.cbox.p-mr{top:34%;right:24px}.cbox.p-ml{top:34%;left:24px}
+body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
+.cbox .cm{background:rgba(12,14,19,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:7px 12px;color:#f3f4f6;line-height:1.35;animation:cbin .35s cubic-bezier(.2,.8,.3,1);transition:opacity .6s,transform .6s;overflow-wrap:anywhere}
+.cbox .cm b{color:var(--a,#e5484d);margin-inline-end:6px;font-weight:700}
+.cbox .cm.out{opacity:0;transform:translateY(-6px)}
+@keyframes cbin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cbox .cm{animation:none;transition:none}}
 </style>
 </head>
 <body>
@@ -587,6 +597,7 @@ details.grp[open]{padding-bottom:14px}
       <div class="ph"><b>LIVE</b>Overlay preview</div>
       <div class="idle" id="idle"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="idleTxt">Waiting for messages</span></div>
       <button class="ovb" id="ovBtn" title="Full screen preview">Full screen</button>
+      <div class="cbox" id="cbox" hidden></div>
       <div class="tcard" id="card">
         <div class="mono" id="mono"><span>?</span><i></i></div>
         <div class="who"><b id="cName">Name</b><span class="amt" id="cAmt" hidden></span><span class="src" id="cSrc"></span></div>
@@ -686,6 +697,8 @@ details.grp[open]{padding-bottom:14px}
     <div class="rules" id="rules"></div>
     <div class="sp"><label for="chosenList">Chosen people (usernames, comma separated)</label><input id="chosenList" placeholder="friend1, editor_bob"></div>
     <div class="grid2 sp"><div><label for="cmd">Command</label><input id="cmd"></div><div><label for="cool">Cooldown per person (sec)</label><input id="cool" type="number" min="0" max="600"></div></div>
+    <label class="tog"><input type="checkbox" id="noRepeat"> Skip the same message from the same person within 2 minutes</label>
+    <label class="tog"><input type="checkbox" id="skipEmoji"> Skip messages that are only emoji</label>
     <label class="tog sp"><input type="checkbox" id="approve"> Let me approve chat messages first</label>
     <label class="tog"><input type="checkbox" id="viewerVoice"> Viewers can pick a voice in their message</label>
     <p class="note" id="vwNote" style="margin:2px 0 6px 30px"></p>
@@ -774,6 +787,18 @@ details.grp[open]{padding-bottom:14px}
     </div>
     <label class="tog sp"><input type="checkbox" id="showAv"> Show the initial badge</label>
     <label class="tog"><input type="checkbox" id="showSrc"> Show where it came from</label>
+    <details class="grp"><summary>More overlay options</summary>
+    <label class="tog"><input type="checkbox" id="showCard"> Show the message card on stream (off = voice only)</label>
+    <label class="tog"><input type="checkbox" id="txtStrong"> Extra-strong text shadow (easier to read over bright games)</label>
+    </details>
+    <details class="grp"><summary>Chat box on stream</summary>
+    <p class="note" style="margin:0 0 8px">Shows your live chat on stream, like a chat overlay, so you don't need a separate chat widget. Bots are left out.</p>
+    <label class="tog"><input type="checkbox" id="chatBox"> Show chat on stream</label>
+    <div class="grid2"><div><label for="cbPos">Chat box position</label><select id="cbPos"><option value="tr">Top right</option><option value="tl">Top left</option><option value="mr">Middle right</option><option value="ml">Middle left</option></select></div>
+    <div><label for="cbN">Messages shown</label><input id="cbN" type="number" min="1" max="15" step="1"></div>
+    <div><label for="cbFade">Fade out after (sec, 0 = never)</label><input id="cbFade" type="number" min="0" max="600" step="5"></div>
+    <div><label for="cbSize">Chat text size</label><input id="cbSize" type="range" min="0.7" max="1.6" step="0.05"></div></div>
+    </details>
     <details class="grp"><summary>Pop-up alerts</summary>    
     <p class="note" style="margin:0 0 8px">Subs, gifted subs, Kicks, bits and tips pop up on stream with a short sound. If BotRix or another tool still shows alerts, turn its alerts off so nothing shows twice.</p>
     <label class="tog"><input type="checkbox" id="fxAlerts"> Alert pop-up</label>
@@ -2622,6 +2647,7 @@ self.onmessage = async function (e) {
 <script>
 /* Hebrew interface text. Keys are the English text exactly as shown on screen. */
 window.VB_HE={
+"More overlay options":"עוד אפשרויות שכבה","Show the message card on stream (off = voice only)":"הצג את כרטיס ההודעה בסטרים (כבוי = רק קול)","Extra-strong text shadow (easier to read over bright games)":"צל טקסט חזק במיוחד (קל יותר לקרוא על משחקים בהירים)","Chat box on stream":"תיבת צ'אט בסטרים","Shows your live chat on stream, like a chat overlay, so you don't need a separate chat widget. Bots are left out.":"מציג את הצ'אט החי שלך בסטרים, כמו שכבת צ'אט, כך שלא צריך ווידג'ט צ'אט נפרד. בוטים לא מוצגים.","Show chat on stream":"הצג צ'אט בסטרים","Chat box position":"מיקום תיבת הצ'אט","Top right":"למעלה מימין","Middle right":"באמצע מימין","Middle left":"באמצע משמאל","Messages shown":"הודעות מוצגות","Fade out after (sec, 0 = never)":"נעלם אחרי (שניות, 0 = אף פעם)","Chat text size":"גודל טקסט הצ'אט","Skip the same message from the same person within 2 minutes":"דלג על אותה הודעה מאותו אדם תוך 2 דקות","Skip messages that are only emoji":"דלג על הודעות שהן רק אימוג'י",
 "Hear the voices first (no download)":"שמע את הקולות קודם (בלי הורדה)","Listen before you download":"תקשיב לפני שאתה מוריד","Press play to hear each Hebrew voice. Nothing downloads until you press Download.":"לחץ על נגן כדי לשמוע כל קול בעברית. שום דבר לא יורד עד שתלחץ על הורד.","What gets downloaded, and is it safe?":"מה יורד, וזה בטוח?","Open-source voice models (Pocket TTS by Kyutai, Hebrew version by thewh1teagle, and Piper), from Hugging Face, the main public library for AI models.":"מודלים פתוחים של קול (Pocket TTS של Kyutai, גרסה עברית של thewh1teagle, ו-Piper), מ-Hugging Face, הספרייה הציבורית הגדולה למודלים של AI.","Nothing gets installed: no program, no admin rights. The files are kept in this browser’s storage, like a very big web page.":"שום דבר לא מותקן: אין תוכנה ואין הרשאות מנהל. הקבצים נשמרים באחסון של הדפדפן, כמו דף אינטרנט גדול מאוד.","The voices run on your own computer, so chat is never sent anywhere to be read out. No account, no key, no payment.":"הקולות רצים על המחשב שלך, כך שהצ'אט לא נשלח לשום מקום כדי שיקריאו אותו. בלי חשבון, בלי מפתח, בלי תשלום.","It happens once. To remove it, clear this site’s data in your browser settings.":"זה קורה פעם אחת. כדי למחוק, נקה את נתוני האתר בהגדרות הדפדפן.","Not now":"לא עכשיו","AI voice":"קול AI","Real voice":"קול אמיתי","Choose":"בחר","Chosen":"נבחר","Sample soon":"דוגמה בקרוב","Close":"סגור","Israeli streamers":"סטרימרים ישראלים","Israeli man":"גבר ישראלי","Israeli woman":"אישה ישראלית","Israeli streamer":"סטרימר ישראלי","man (fast, small download)":"גבר (מהיר, הורדה קטנה)","woman (fast, small download)":"אישה (מהירה, הורדה קטנה)","Make voice samples":"צור דוגמאות קול","Voice previews for new streamers":"דוגמאות קול לסטרימרים חדשים","Make voice samples for the preview":"צור דוגמאות קול לתצוגה המקדימה","Open the preview":"פתח את התצוגה המקדימה",
 "English":"English","How to use":"איך משתמשים","Settings":"הגדרות","Copy OBS link":"העתק קישור ל-OBS",
 "LIVE":"שידור","Overlay preview":"תצוגה מקדימה של מה שהצופים רואים","Waiting for messages":"מחכה להודעות","Full screen":"מסך מלא",
@@ -2820,7 +2846,7 @@ const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:
   ...RULES0,rulesV:2,chosenList:'',cmd:'!tts',cool:0,approve:false,
   bitsOn:true,bitsMin:100,rewardsOn:true,rewardName:'tts, text to speech',bots:'botrix, kickbot, kicklet, botisimo, nightbot, streamelements, streamlabs, moobot, fossabot, wizebot, sery_bot',skipCmds:true,botRelay:'',kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
   twitch:'',kick:'',kickId:'',kickChan:'',kickKey:'',tipProv:'none',tipTok:'',autoConn:true,
-  theme:'studio',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:true,fxParticles:true,fxChime:true,fxV:3,alertPos:'top',pos:'bl',accent:'#e5484d',bg:'scene',maxLen:200,hold:2.5,banned:'',stripLinks:true};
+  theme:'studio',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:true,fxParticles:true,fxChime:true,fxV:3,alertPos:'top',pos:'bl',accent:'#e5484d',bg:'scene',maxLen:200,hold:2.5,banned:'',stripLinks:true,showCard:true,txtStrong:false,chatBox:false,cbPos:'tr',cbN:6,cbFade:30,cbSize:1,noRepeat:true,skipEmoji:true};
 let S={...D};let hadSaved=false;try{hadSaved=!!localStorage.getItem(KEY)}catch(e){}
 try{S={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let OBS=false;
@@ -3205,8 +3231,19 @@ function chatDecision(user,roles,text){
 }
 window.VBRules={chat:(...a)=>chat(...a),queue:()=>Q.map(i=>({name:i.name,text:i.text,vo:i.vo})),paused:()=>paused,chatDecision:(...a)=>chatDecision(...a),clean:t=>clean(t),set:o=>Object.assign(S,o)};
 const botList=()=>String(S.bots||'').toLowerCase().split(',').map(s=>s.trim().replace(/^@/,'')).filter(Boolean);
+/* chat box on stream: the last few chat messages, fading out after a while */
+function cbSync(){const b=$('cbox');if(!b)return;b.hidden=!S.chatBox;b.className='cbox p-'+(S.cbPos||'tr');b.style.setProperty('--cbs',S.cbSize||1);b.style.setProperty('--a',S.accent);
+  while(b.children.length>Math.max(1,+S.cbN||6))b.firstChild.remove()}
+function cbAdd(user,text){
+  if(!S.chatBox)return;const t=clean(text);if(!t)return;const b=$('cbox');
+  const d=document.createElement('div');d.className='cm';d.dir='auto';d.innerHTML='<b></b><span></span>';d.firstChild.textContent=user;d.lastChild.textContent=t;
+  b.appendChild(d);while(b.children.length>Math.max(1,+S.cbN||6))b.firstChild.remove();
+  if(+S.cbFade>0)setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),700)},S.cbFade*1000);
+}
+const lastMsg={};
 function chat(src,user,roles,text,login){
   const lg=String(login||user||'').trim().toLowerCase();
+  if(!(roles.includes('bot')||botList().includes(lg)))cbAdd(user,text);
   if(roles.includes('bot')||botList().includes(lg)){
     // bots (BotRix and friends) are never read, unless they relay a message with the chosen prefix
     const pre=String(S.botRelay||'').trim(),raw=String(text||'').normalize('NFKC').replace(INVIS,'').trim();
@@ -3225,6 +3262,8 @@ function chat(src,user,roles,text,login){
     }
   }
   let t=chatDecision(login||user,roles,text);if(!t)return;
+  if(S.skipEmoji&&!/[\p{L}\p{N}]/u.test(t))return; // only emoji
+  if(S.noRepeat){const k=lg+'|'+t.toLowerCase().replace(/\s+/g,' ').trim(),n=Date.now();if(lastMsg[k]&&n-lastMsg[k]<120000)return;lastMsg[k]=n}
   if(Q.filter(i=>i.chat).length>=25)return; // raid or spam wave: don't let chat bury everything
   // viewers can pick a voice: "!tts liat: hello" or "עומר: היי"
   let vo=null;const vm=S.viewerVoice&&S.prov==='ai'&&t.match(/^(.{2,30}?)\s*[:\uFF1A]\s*([\s\S]+)$/);
@@ -3535,16 +3574,16 @@ function tips(){
 /* ---------- settings UI ---------- */
 $('rules').innerHTML=ROLES.map(([k,l])=>`<div class="rule"><span>${l}</span><div class="seg" data-k="${k}"><button data-v="off">Off</button><button data-v="cmd">Command</button><button data-v="all">All</button></div></div>`).join('');
 $('events').innerHTML=EVENTS.map(([k,l,p])=>`<div class="ev"><input type="checkbox" id="${k}On"><label for="${k}On" style="margin:0;color:var(--ink);font-size:14px">${l}${p?` <small>(${p.toLowerCase()})</small>`:``}</label>${p?`<input type="number" id="${k}Min" min="0" aria-label="${p}" title="${p}">`:'<span></span>'}</div>`).join('');
-const nums=['rate','pitch','vol','maxLen','hold','cool','bitsMin','kicksMin','tipsMin','scale'],
-  texts=['azReg','pos','enter','viz','alertPos','cmd','banned','twitch','kick','kickId','tipTok','chosenList','accent','bots','botRelay','rewardName'],
-  bools=['showAv','showSrc','fxAlerts','fxParticles','fxChime','autoHe','randomVoice','readName','approve','stripLinks','bitsOn','kicksOn','tipsOn','subsOn','readEmpty','autoConn','skipCmds','rewardsOn','modCmds','viewerVoice'],
+const nums=['rate','pitch','vol','maxLen','hold','cool','bitsMin','kicksMin','tipsMin','scale','cbN','cbFade','cbSize'],
+  texts=['azReg','pos','cbPos','enter','viz','alertPos','cmd','banned','twitch','kick','kickId','tipTok','chosenList','accent','bots','botRelay','rewardName'],
+  bools=['showAv','showSrc','fxAlerts','fxParticles','fxChime','autoHe','randomVoice','readName','approve','stripLinks','bitsOn','kicksOn','tipsOn','subsOn','readEmpty','autoConn','skipCmds','rewardsOn','modCmds','viewerVoice','showCard','txtStrong','chatBox','noRepeat','skipEmoji'],
   segs={bgSeg:'bg',tipProv:'tipProv'};
 function syncUI(){
   nums.forEach(k=>$(k).value=S[k]);texts.forEach(k=>$(k).value=S[k]);bools.forEach(k=>$(k).checked=!!S[k]);
   $('rateV').textContent=(+S.rate).toFixed(2)+'×';$('pitchV').textContent=(+S.pitch).toFixed(2);$('volV').textContent=Math.round(S.vol*100)+'%';
   document.querySelectorAll('#rules .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[g.dataset.k])));
   for(const [id,k] of Object.entries(segs))document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]));
-  const st=$('stage');st.className='stage th-'+S.theme+' en-'+S.enter+' pos-'+S.pos+(S.bg!=='scene'?' '+S.bg:'')+(cur?' speaking':'')+(S.viz!=='none'?' vz-on':'')+(S.showAv?'':' no-av')+(S.showSrc?'':' no-src');
+  const st=$('stage');st.className='stage th-'+S.theme+' en-'+S.enter+' pos-'+S.pos+(S.bg!=='scene'?' '+S.bg:'')+(cur?' speaking':'')+(S.viz!=='none'?' vz-on':'')+(S.showAv?'':' no-av')+(S.showSrc?'':' no-src')+(S.showCard?'':' no-card')+(S.txtStrong?' txt-strong':'');cbSync();
   $('card').style.zoom=S.scale;$('scaleV').textContent=Math.round(S.scale*100)+'%';
   document.querySelectorAll('#themeGrid button').forEach(b=>b.classList.toggle('on',b.dataset.th===S.theme));
   if(window.VBViz){VBViz.setStyle(S.viz);VBViz.setAccent(S.accent)}
