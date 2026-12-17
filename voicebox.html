@@ -2517,13 +2517,13 @@ self.onmessage = async function (e) {
         var sg = m.segs[si], V = await loadVoice(sg.url, sg.label), parts = splitStream(sg.text);
         for (var pi = 0; pi < parts.length; pi++) {
           if (CX[m.id]) break;
-          var pt = parts[pi].t;
+          var pt = parts[pi].t, tA = performance.now();
           var ids = sg.he ? ipaIds(await hebrewIpa(pt), V.cfg.phoneme_id_map) : await (async function () { var r = await espeakIds(pt, (V.cfg.espeak && V.cfg.espeak.voice) || 'en-us'); return r.phonemes ? phIds(r.phonemes, V.cfg) : r.phoneme_ids; })();
           if (ids.length <= 3) continue;
-          var a = await infer(V, ids, sg.sid, m.rate * (sg.sp || 1), sg.st), sr = V.cfg.audio.sample_rate;
+          var tB = performance.now(), a = await infer(V, ids, sg.sid, m.rate * (sg.sp || 1), sg.st), sr = V.cfg.audio.sample_rate, tC = performance.now();
           var gap = Math.round(sr * (parts[pi].p ? 0.12 : 0.05)), out = new Float32Array(a.length + gap);
           out.set(a); any = true;
-          post({ t: 'chunk', id: m.id, seg: si, pcm: out, sr: sr }, [out.buffer]);
+          post({ t: 'chunk', id: m.id, seg: si, pcm: out, sr: sr, ms: [Math.round(tB - tA), Math.round(tC - tB), Math.round(a.length / sr * 1000)] }, [out.buffer]);
         }
       }
       if (!any && !CX[m.id]) throw new Error('Nothing to say');
@@ -2927,7 +2927,7 @@ async function aiStream(text,he,name,sess,alive){
       }
     }
     let j=i;while(j<segs.length&&!(segs[j].he&&pk))j++;
-    await VBAI.stream(segs.slice(i,j),rate,m=>put(m.pcm,m.sr));i=j;
+    await VBAI.stream(segs.slice(i,j),rate,m=>{put(m.pcm,m.sr);if(nt&&/debug/.test(location.hash))nt.textContent+=` [pron ${m.ms[0]} ms, voice ${m.ms[1]} ms for ${m.ms[2]} ms]`});i=j;
   }
 }
 aiStream.speed=1.2;
