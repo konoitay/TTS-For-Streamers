@@ -2262,7 +2262,7 @@ window.VBTour={
    phonemized with ReNikud (renikud/renikud, CC BY 4.0), which predicts consonants, vowels and stress,
    matching the Phonikud IPA that the he_IL-saspeech Piper voice was trained on. */
 var VB_CFG = self.VB_CFG || {};
-var ORT_BASE = VB_CFG.ort || 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
+var ORT_BASE = VB_CFG.ort || 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
 var PH_BASE = VB_CFG.ph || 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
 var HF = VB_CFG.hf || 'https://huggingface.co/rhasspy/piper-voices/resolve/main/';
 var RN_URLS = VB_CFG.rn || [
@@ -2314,7 +2314,7 @@ async function cached(urls, label) {
 
 function loadOrt() {
   if (!ortP) ortP = (async function () {
-    if (!self.ort) importScripts(ORT_BASE + 'ort.min.js');
+    if (!self.ort) importScripts(ORT_BASE + 'ort.wasm.min.js');
     try{ort.env.wasm.wasmPaths = ORT_BASE;}catch(e){}
     ort.env.wasm.numThreads = 1;
     return ort;
@@ -2457,7 +2457,7 @@ function splitText(t) {
   return out.map(function (x) { return x.trim(); }).filter(Boolean);
 }
 var CX = {};
-function splitStream(t) {
+function splitStream(t, first) {
   var out = [], s = String(t).match(/[^.!?\n]+[.!?]*|[.!?]+/g) || [t];
   for (var i = 0; i < s.length; i++) {
     var x = s[i].trim(); if (!x) continue;
@@ -2466,6 +2466,8 @@ function splitStream(t) {
     for (var j = 0; j < bits.length; j++) { if ((cur + bits[j]).length > 90 && cur.trim()) { out.push({ t: cur.trim(), p: 0 }); cur = ''; } cur += bits[j]; }
     if (cur.trim()) out.push({ t: cur.trim(), p: 1 });
   }
+  /* the very first piece is kept short so the voice starts sooner */
+  if (first && out.length && out[0].t.length > 50) { var mm = /^(.{8,80}?[,:;])\s+(.+)$/.exec(out[0].t); if (mm) out.splice(0, 1, { t: mm[1], p: 0 }, { t: mm[2], p: out[0].p }); }
   return out;
 }
 async function synth(seg, rate) {
@@ -2514,7 +2516,7 @@ self.onmessage = async function (e) {
       /* one short piece at a time (a sentence, or part of a long one) so speech starts right away */
       var any = false;
       for (var si = 0; si < m.segs.length; si++) {
-        var sg = m.segs[si], V = await loadVoice(sg.url, sg.label), parts = splitStream(sg.text);
+        var sg = m.segs[si], V = await loadVoice(sg.url, sg.label), parts = splitStream(sg.text, si === 0);
         for (var pi = 0; pi < parts.length; pi++) {
           if (CX[m.id]) break;
           var pt = parts[pi].t, tA = performance.now();
@@ -2723,7 +2725,7 @@ const OV=[['British',[['Brian','Brian, man'],['Amy','Amy, woman'],['Emma','Emma,
 const SEV=OV.flatMap(g=>g[1].map(x=>x[0]));
 const isHe=t=>(String(t).match(/[\u0590-\u05FF]/g)||[]).length>(String(t).match(/[A-Za-z]/g)||[]).length;
 const RULES0={broadcaster:'off',mod:'cmd',vip:'off',sub:'off',chosen:'cmd',everyone:'off'};
-const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:[]},ven:{ai:'en_US-ryan-high',se:'Brian',edge:'',az:'',gc:'',el:''},vhe:{ai:'he:omer',se:'g:iw',edge:'',az:'',gc:'',el:''},myVoices:[],voiceV:4,autoHe:true,rate:1,pitch:1,vol:1,randomVoice:false,readName:true,
+const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:[]},ven:{ai:'en_US-ryan-medium',se:'Brian',edge:'',az:'',gc:'',el:''},vhe:{ai:'he:omer',se:'g:iw',edge:'',az:'',gc:'',el:''},myVoices:[],voiceV:4,autoHe:true,rate:1,pitch:1,vol:1,randomVoice:false,readName:true,
   ...RULES0,rulesV:2,chosenList:'',cmd:'!tts',cool:0,approve:false,
   bitsOn:true,bitsMin:100,rewardsOn:true,rewardName:'tts, text to speech',bots:'botrix, kickbot, kicklet, botisimo, nightbot, streamelements, streamlabs, moobot, fossabot, wizebot, sery_bot',skipCmds:true,botRelay:'',kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
   twitch:'',kick:'',kickId:'',kickChan:'',kickKey:'',tipProv:'none',tipTok:'',autoConn:true,
@@ -2746,6 +2748,8 @@ if(S.fxV!==2){S.fxAlerts=S.fxParticles=S.fxChime=false;S.fxV=2}
 /* v9: fewer, better voices; Hebrew moves to the real Israeli studio voices once */
 if(S.voiceV!==4){if(!/^he:(omer|liat|noa|my:)/.test(S.vhe.ai||''))S.vhe.ai='he:omer';S.voiceV=4}
 if(!Array.isArray(S.myVoices))S.myVoices=[];
+/* the "high" English models were too slow to start on many computers; medium sounds the same and is about 3 times faster */
+if(/-high$/.test(S.ven.ai||''))S.ven={...S.ven,ai:S.ven.ai.replace(/-high$/,'-medium')};
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
 const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
 const save=()=>{if(OBS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -2780,8 +2784,8 @@ const AIHE=[
  ['he:shaul','Shaul, man (fast, small download)','Light voices for slower computers','p:shaul'],
  ['he:noa','Noa, woman (fast, small download)','Light voices for slower computers','p:noa']];
 const AIEN=[
- ['American',[['en_US-ryan-high','Ryan, man'],['en_US-lessac-high','Lessac, woman'],['en_US-joe-medium','Joe, man'],['en_US-kristin-medium','Kristin, woman'],['en_US-norman-medium','Norman, older man']]],
- ['British',[['en_GB-cori-high','Cori, woman'],['en_GB-alan-medium','Alan, man'],['en_GB-northern_english_male-medium','Northern English man'],['en_GB-alba-medium','Alba, Scottish woman']]],
+ ['American',[['en_US-ryan-medium','Ryan, man'],['en_US-lessac-medium','Lessac, woman'],['en_US-joe-medium','Joe, man'],['en_US-kristin-medium','Kristin, woman'],['en_US-norman-medium','Norman, older man']]],
+ ['British',[['en_GB-cori-medium','Cori, woman'],['en_GB-alan-medium','Alan, man'],['en_GB-northern_english_male-medium','Northern English man'],['en_GB-alba-medium','Alba, Scottish woman']]],
  ['Irish, Australian and Indian (one download)',[['en_GB-vctk-medium#p245','Irish man'],['en_GB-vctk-medium#p326','Australian man'],['en_GB-vctk-medium#p248','Indian woman']]]];
 /* the streamer's own recorded voices (S.myVoices), stored on this computer */
 const myHe=()=>(S.myVoices||[]).map(v=>['he:my:'+v.id,v.name,'Your voices']);
