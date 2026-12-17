@@ -676,7 +676,7 @@ details.grp[open]{padding-bottom:14px}
       <div><label for="myName">Name for this voice</label><input id="myName" maxlength="30" placeholder="e.g. Dudu from Haifa"></div>
       <label class="tog sp"><input type="checkbox" id="myOk"> This is my voice, or the person agreed to it</label>
       <div class="row sp"><button id="myRec">Record 15 seconds</button><button id="myUp">Upload a clip</button><input type="file" id="myFile" accept="audio/*" hidden></div>
-      <p class="note" id="myNote">Tip: a quiet room, normal speed, no music in the background. Read anything, like a few lines from a news site.</p>
+      <p class="note" id="myNote">Tip: a quiet room, normal speed, no music in the background. You can also upload a long clip of someone talking (a stream VOD, a podcast): the clearest 20 seconds are used.</p>
       <div id="myList"></div>
     </details>
     <label class="tog sp"><input type="checkbox" id="autoHe"> Use the Hebrew voice for Hebrew messages</label>
@@ -2559,7 +2559,7 @@ window.VB_HE={
 "Make your own Hebrew voice (a real Israeli accent)":"צור קול עברי משלך (מבטא ישראלי אמיתי)",
 "Record about 15 seconds of someone talking Hebrew the way they normally talk. The studio engine then reads chat in their voice and their accent. Use your own voice, or a friend or mod who said yes. The recording stays on this computer.":"הקלט בערך 15 שניות של מישהו מדבר עברית כמו שהוא מדבר תמיד. מנוע האולפן יקריא את הצ'אט בקול ובמבטא שלו. השתמש בקול שלך, או של חבר או מוד שהסכים. ההקלטה נשארת במחשב הזה.",
 "Name for this voice":"שם לקול הזה","e.g. Dudu from Haifa":"למשל דודו מחיפה","This is my voice, or the person agreed to it":"זה הקול שלי, או שהאדם הסכים לזה",
-"Record 15 seconds":"הקלט 15 שניות","Upload a clip":"העלה הקלטה","Tip: a quiet room, normal speed, no music in the background. Read anything, like a few lines from a news site.":"טיפ: חדר שקט, קצב רגיל, בלי מוזיקה ברקע. אפשר להקריא כל דבר, למשל כמה שורות מאתר חדשות.",
+"Record 15 seconds":"הקלט 15 שניות","Upload a clip":"העלה הקלטה","Tip: a quiet room, normal speed, no music in the background. You can also upload a long clip of someone talking (a stream VOD, a podcast): the clearest 20 seconds are used.":"טיפ: חדר שקט, קצב רגיל, בלי מוזיקה ברקע. אפשר להקריא כל דבר, למשל כמה שורות מאתר חדשות.",
 "Your voices":"הקולות שלך","Reading the recording…":"קורא את ההקלטה…","Recording… talk Hebrew normally.":"מקליט… דבר עברית כרגיל.",
 "Learning the voice… The first time this also downloads the studio voice (about 240 MB in all).":"לומד את הקול… בפעם הראשונה זה גם מוריד את קול האולפן (בערך 240MB בסך הכל).",
 "The microphone was blocked. Allow it in the address bar, then try again.":"המיקרופון נחסם. אשר אותו בשורת הכתובת ונסה שוב.",
@@ -3444,9 +3444,16 @@ const MyV=(()=>{
     busy=true;
     try{
       note('Reading the recording…');
-      const C=window.AudioContext||window.webkitAudioContext,ac=new C();let buf;try{buf=await ac.decodeAudioData(await blob.arrayBuffer())}finally{ac.close()}
-      let x=new Float32Array(buf.length);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)x[i]+=d[i]/buf.numberOfChannels}
+      // decode at 24 kHz so even a long clip (15 minutes and more) fits in memory
+      const C=window.AudioContext||window.webkitAudioContext;let ac;try{ac=new C({sampleRate:24000})}catch(e){ac=new C()}
+      let buf;try{buf=await ac.decodeAudioData(await blob.arrayBuffer())}finally{ac.close()}
+      let x=buf.getChannelData(0);if(buf.numberOfChannels>1){const y=new Float32Array(buf.length),b2=buf.getChannelData(1);for(let i=0;i<y.length;i++)y[i]=(x[i]+b2[i])/2;x=y}
       x=resampleTo(x,buf.sampleRate,24000);
+      // long clip: use the 20 seconds with the most steady talking (skips intros, music breaks and silence)
+      if(x.length>24000*22){const F=12000,n=Math.floor(x.length/F),e=new Float32Array(n);for(let f=0;f<n;f++){let a=0;for(let i=f*F;i<(f+1)*F;i+=4)a+=x[i]*x[i];e[f]=Math.sqrt(a/(F/4))}
+        const srt=[...e].sort((a,b)=>a-b),med=srt[n>>1]||0,W=40;let best=0,bs=-1;
+        for(let f=0;f+W<=n;f++){let sc=0;for(let k=f;k<f+W;k++)sc+=e[k]>med*.5&&e[k]<med*4?1:0;if(sc>bs){bs=sc;best=f}}
+        x=x.slice(best*F,(best+W)*F)}
       let pk=0;for(let i=0;i<x.length;i++)pk=Math.max(pk,Math.abs(x[i]));if(pk<.01)throw new Error('the clip is silent. Check the microphone');
       let a=0,b=x.length;while(a<b&&Math.abs(x[a])<pk*.05)a++;while(b>a&&Math.abs(x[b-1])<pk*.05)b--;
       x=x.slice(Math.max(0,a-2400),Math.min(x.length,b+2400));for(let i=0;i<x.length;i++)x[i]*=.9/pk;
@@ -3652,10 +3659,6 @@ if(OBS){document.body.classList.add('obs');document.documentElement.style.cssTex
 if(canNet&&S.autoConn){if(S.twitch)conns.tw=twitch();if(S.tipProv!=='none'&&S.tipTok)conns.tp=tips();if(S.kick)kick().then(c=>{conns.kk=c;btnTxt()})}
 btnTxt();
 if(!OBS){
-  [{name:'PixelPanda',text:'That last jump was unreal, clip it.',amt:'500 bits',src:'Twitch bits'},
-   {name:'mossy_mae',text:'Hi from Lisbon, first time catching you live.',src:'Kick'},
-   {name:'Kettle',text:'For the new keyboard. Go win this one.',amt:'$5.00',src:'Tip'}].forEach(o=>add({...o,sample:true}));
-  if(Q[0]){showCard(Q[0]);mark(-1)}
   let seen=false;try{seen=!!localStorage.getItem('voicebox.tut')}catch(e){}
   if(!seen)setTimeout(startTour,600);
 }
