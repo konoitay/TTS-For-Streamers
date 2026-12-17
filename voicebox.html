@@ -495,6 +495,16 @@ body.ov .drawer,body.ov .scrim{display:none}
 .themes .sw{height:52px;border-radius:8px;background:var(--bg);color:var(--fg);display:grid;place-items:center;font-size:17px;border:1px solid #ffffff14;overflow:hidden}
 .themes button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .stage.pos-br .tcard{left:auto;right:4%}
+.stage.pos-tr .tcard{left:auto;right:3%;bottom:auto;top:5%}
+body:not(.obs) .stage.pos-tr .tcard{top:64px}
+.stage.pos-tr .vz{bottom:auto;top:100%;margin:8px 0 0}
+/* ============ MINIMAL: small plain text in a corner (default) ============ */
+.stage.th-minimal .tcard{width:min(38%,460px);padding:0;background:none;border:0;border-radius:0;box-shadow:none;color:#fff;grid-template-columns:minmax(0,1fr);gap:2px}
+.stage.th-minimal.pos-tr .tcard,.stage.th-minimal.pos-br .tcard{text-align:right;justify-items:end}
+.stage.th-minimal .mono,.stage.th-minimal .eq,.stage.th-minimal .bar,.stage.th-minimal .who{display:none}
+.stage.th-minimal .msg{margin:0;font:600 clamp(15px,1.25vw,26px)/1.35 'Inter Tight',Rubik,sans-serif;text-shadow:0 1px 2px #000,0 0 8px #000c,0 0 18px #0008}
+.stage.th-minimal .msg span{color:#ffffffc4}.stage.th-minimal .msg span.done,.stage.th-minimal .msg span.now{color:#fff}
+.stage.th-minimal .tcard:not(.show){transform:translateY(-8px)}
 .stage.pos-tc .tcard{bottom:auto;top:7%;left:50%;translate:-50% 0}
 .stage.pos-mc .tcard{bottom:auto;top:50%;left:50%;translate:-50% -50%}
 .vz{position:absolute;left:6%;right:6%;bottom:100%;height:clamp(34px,5vw,72px);margin-bottom:8px;pointer-events:none}
@@ -564,7 +574,7 @@ details.grp[open]{padding-bottom:14px}
 .stage.no-card .tcard{display:none!important}
 .stage.txt-strong .tcard .msg,.stage.txt-strong .tcard .who{text-shadow:0 2px 2px rgba(0,0,0,.9),0 0 10px rgba(0,0,0,.75)}
 .cbox{position:absolute;z-index:3;width:min(380px,40%);display:flex;flex-direction:column;gap:6px;pointer-events:none;font-size:calc(15px*var(--cbs,1))}
-.cbox.p-tr{top:56px;right:24px}.cbox.p-tl{top:56px;left:24px}.cbox.p-mr{top:34%;right:24px}.cbox.p-ml{top:34%;left:24px}
+.cbox.p-tr{top:56px;right:24px}.stage.pos-tr .cbox.p-tr{top:30%}.cbox.p-tl{top:56px;left:24px}.cbox.p-mr{top:34%;right:24px}.cbox.p-ml{top:34%;left:24px}
 body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 .cbox .cm{background:rgba(12,14,19,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:7px 12px;color:#f3f4f6;line-height:1.35;animation:cbin .35s cubic-bezier(.2,.8,.3,1);transition:opacity .6s,transform .6s;overflow-wrap:anywhere}
 .cbox .cm b{color:var(--a,#e5484d);margin-inline-end:6px;font-weight:700}
@@ -575,6 +585,11 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 .obsb{position:absolute;z-index:5;top:20px;left:20px;max-width:min(560px,80%);background:rgba(12,14,19,.82);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 14px;color:#f3f4f6;font:500 15px/1.45 'Inter Tight',Rubik,system-ui,sans-serif}
 .obsb b{display:block;font-weight:700;margin-bottom:2px}.obsb .ok{color:#3dd68c}.obsb .err{color:#ff8a8d}.obsb .busy{color:#f5d90a}
 .obstale{display:block;margin-top:6px;color:#f5d90a;font-size:13px}
+.qpanel{padding:12px 14px}.qpanel .readsw{margin:0}.qpanel .readsw+.readsw{margin-top:8px}
+.readsw{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--deep)}
+.readsw>span{font-weight:600;font-size:14px;white-space:nowrap;min-width:118px}.readsw .seg{flex:1}.readsw .seg button{min-height:40px;font-size:15px;font-weight:600}
+.readsw select{width:auto;flex:0 0 auto}
+.readsw .seg button.on{background:var(--accent,#e5484d);color:#fff}
 </style>
 </head>
 <body>
@@ -630,6 +645,10 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
   </div>
 
   <div class="col side">
+    <section class="panel qpanel">
+      <div class="readsw"><span>Read chat in</span><div class="seg" id="readSeg" role="group" aria-label="Reading language"><button data-v="he">עברית</button><button data-v="en">English</button></div></div>
+      <div class="readsw"><span>Chat on stream</span><div class="seg" id="cbSeg" role="group" aria-label="Show chat on stream"><button data-v="0">Off</button><button data-v="1">On</button></div><select id="qcbPos" aria-label="Chat box position"><option value="tr">Top right</option><option value="tl">Top left</option><option value="mr">Middle right</option><option value="ml">Middle left</option></select></div>
+    </section>
     <section class="panel setup" id="setupP" hidden>
       <h2>Quick setup <button class="link" id="setupHide">Hide</button></h2>
       <ol class="steps">
@@ -785,7 +804,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
     <div class="themes" id="themeGrid"></div>
     <div class="grid2 sp">
       <div><label for="enter">Entrance</label><select id="enter"></select></div>
-      <div><label for="pos">Position</label><select id="pos"><option value="bl">Bottom left</option><option value="bc">Bottom center</option><option value="br">Bottom right</option><option value="tl">Top left</option><option value="tc">Top center</option><option value="mc">Middle</option></select></div>
+      <div><label for="pos">Position</label><select id="pos"><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="bc">Bottom center</option><option value="br">Bottom right</option><option value="tl">Top left</option><option value="tc">Top center</option><option value="mc">Middle</option></select></div>
       <div><label for="scale">Size <span id="scaleV"></span></label><input type="range" id="scale" min="0.6" max="1.8" step="0.05"></div>
       <div><label for="accent">Accent colour</label><input type="color" id="accent"></div>
       <div><label for="viz">Voice visualizer</label><select id="viz"><option value="bars">Bars</option><option value="wave">Wave</option><option value="line">Line</option><option value="dots">Dots</option><option value="orb">Orb</option><option value="none">None</option></select></div>
@@ -825,6 +844,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 
 <script>
 const VB_THEMES=[
+{id:'minimal',name:'Minimal',font:'Inter Tight',desc:'Just the text, small, in a corner of the screen. No box, no name tag.',swatch:{bg:'#2a2f37',fg:'#ffffff'}},
 {id:'studio',name:'Studio',font:'Inter Tight',desc:'Sleek dark glass-like broadcast panel; glows in your accent while speaking.',swatch:{bg:'#14171d',fg:'#ffffff'}},
 {id:'paper',name:'Paper',font:'Manrope',desc:'Clean white editorial card with an accent edge and highlighter-pen words.',swatch:{bg:'#ffffff',fg:'#14171c'}},
 {id:'caption',name:'Caption',font:'Rubik',desc:'No box: big outlined subtitle text that reads on top of any game.',swatch:{bg:'#3a4150',fg:'#ffffff'}},
@@ -2653,6 +2673,8 @@ self.onmessage = async function (e) {
 <script>
 /* Hebrew interface text. Keys are the English text exactly as shown on screen. */
 window.VB_HE={
+"Chat on stream":"צ'אט על המסך","Off":"כבוי","On":"פועל","Top right":"למעלה מימין","Minimal":"מינימלי","Just the text, small, in a corner of the screen. No box, no name tag.":"רק הטקסט, קטן, בפינה של המסך. בלי מסגרת ובלי שם.","Chat shows on stream. Copy the OBS link again so OBS gets it.":"הצ'אט מוצג על המסך. העתיקו שוב את קישור ה-OBS כדי ש-OBS יקבל את זה.",
+"Read chat in":"הקרא צ'אט ב",
 "Skipped":"דולגו","Messages that tried to use the voice but weren't read, and why.":"הודעות שניסו להשתמש בקול ולא הוקראו, ולמה.",
 "More overlay options":"עוד אפשרויות שכבה","Show the message card on stream (off = voice only)":"הצג את כרטיס ההודעה בסטרים (כבוי = רק קול)","Extra-strong text shadow (easier to read over bright games)":"צל טקסט חזק במיוחד (קל יותר לקרוא על משחקים בהירים)","Chat box on stream":"תיבת צ'אט בסטרים","Shows your live chat on stream, like a chat overlay, so you don't need a separate chat widget. Bots are left out.":"מציג את הצ'אט החי שלך בסטרים, כמו שכבת צ'אט, כך שלא צריך ווידג'ט צ'אט נפרד. בוטים לא מוצגים.","Show chat on stream":"הצג צ'אט בסטרים","Chat box position":"מיקום תיבת הצ'אט","Top right":"למעלה מימין","Middle right":"באמצע מימין","Middle left":"באמצע משמאל","Messages shown":"הודעות מוצגות","Fade out after (sec, 0 = never)":"נעלם אחרי (שניות, 0 = אף פעם)","Chat text size":"גודל טקסט הצ'אט","Skip the same message from the same person within 2 minutes":"דלג על אותה הודעה מאותו אדם תוך 2 דקות","Skip messages that are only emoji":"דלג על הודעות שהן רק אימוג'י",
 "Hear the voices first (no download)":"שמע את הקולות קודם (בלי הורדה)","Listen before you download":"תקשיב לפני שאתה מוריד","Press play to hear each Hebrew voice. Nothing downloads until you press Download.":"לחץ על נגן כדי לשמוע כל קול בעברית. שום דבר לא יורד עד שתלחץ על הורד.","What gets downloaded, and is it safe?":"מה יורד, וזה בטוח?","Open-source voice models (Pocket TTS by Kyutai, Hebrew version by thewh1teagle, and Piper), from Hugging Face, the main public library for AI models.":"מודלים פתוחים של קול (Pocket TTS של Kyutai, גרסה עברית של thewh1teagle, ו-Piper), מ-Hugging Face, הספרייה הציבורית הגדולה למודלים של AI.","Nothing gets installed: no program, no admin rights. The files are kept in this browser’s storage, like a very big web page.":"שום דבר לא מותקן: אין תוכנה ואין הרשאות מנהל. הקבצים נשמרים באחסון של הדפדפן, כמו דף אינטרנט גדול מאוד.","The voices run on your own computer, so chat is never sent anywhere to be read out. No account, no key, no payment.":"הקולות רצים על המחשב שלך, כך שהצ'אט לא נשלח לשום מקום כדי שיקריאו אותו. בלי חשבון, בלי מפתח, בלי תשלום.","It happens once. To remove it, clear this site’s data in your browser settings.":"זה קורה פעם אחת. כדי למחוק, נקה את נתוני האתר בהגדרות הדפדפן.","Not now":"לא עכשיו","AI voice":"קול AI","Real voice":"קול אמיתי","Choose":"בחר","Chosen":"נבחר","Sample soon":"דוגמה בקרוב","Close":"סגור","Israeli streamers":"סטרימרים ישראלים","Israeli man":"גבר ישראלי","Israeli woman":"אישה ישראלית","Israeli streamer":"סטרימר ישראלי","man (fast, small download)":"גבר (מהיר, הורדה קטנה)","woman (fast, small download)":"אישה (מהירה, הורדה קטנה)","Make voice samples":"צור דוגמאות קול","Voice previews for new streamers":"דוגמאות קול לסטרימרים חדשים","Make voice samples for the preview":"צור דוגמאות קול לתצוגה המקדימה","Open the preview":"פתח את התצוגה המקדימה",
@@ -2853,7 +2875,7 @@ const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:
   ...RULES0,rulesV:2,chosenList:'',cmd:'!tts',cool:0,approve:false,
   bitsOn:true,bitsMin:100,rewardsOn:true,rewardName:'tts, text to speech',bots:'botrix, kickbot, kicklet, botisimo, nightbot, streamelements, streamlabs, moobot, fossabot, wizebot, sery_bot',skipCmds:true,botRelay:'',kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
   twitch:'',kick:'',kickId:'',kickChan:'',kickKey:'',tipProv:'none',tipTok:'',autoConn:true,
-  theme:'studio',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:true,fxParticles:true,fxChime:true,fxV:3,alertPos:'top',pos:'bl',accent:'#e5484d',bg:'scene',maxLen:200,hold:2.5,banned:'',stripLinks:true,showCard:true,txtStrong:false,chatBox:false,cbPos:'tr',cbN:6,cbFade:30,cbSize:1,noRepeat:true,skipEmoji:true};
+  theme:'minimal',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:true,fxParticles:true,fxChime:true,fxV:3,alertPos:'top',pos:'tr',accent:'#e5484d',bg:'scene',readLang:'he',maxLen:200,hold:2.5,banned:'',stripLinks:true,showCard:true,txtStrong:false,chatBox:false,cbPos:'mr',cbN:6,cbFade:30,cbSize:1,noRepeat:true,skipEmoji:true};
 let S={...D};let hadSaved=false;try{hadSaved=!!localStorage.getItem(KEY)}catch(e){}
 try{S={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let OBS=false;
@@ -2868,6 +2890,7 @@ if(String(S.vhe.se).includes('|'))S.vhe.se='g:iw';
 if(S.rulesV!==2){Object.assign(S,RULES0);S.rulesV=2}
 if(S.provV!==3){if(S.prov==='se'||S.prov==='edge')S.prov='ai';S.provV=3}
 /* v6: Voicebox is TTS-only by default; the streamer's own alert tools handle pop-ups and sounds */
+if(S.cardV!==1){if(!OBS){S.theme='minimal';S.pos='tr';if(S.cbPos==='tr')S.cbPos='mr'}S.cardV=1}
 if(S.fxV!==3){S.fxAlerts=S.fxParticles=S.fxChime=true;S.fxV=3} /* itay: pop-ups on by default, Voicebox replaces BotRix alerts */
 /* v9: fewer, better voices; Hebrew moves to the real Israeli studio voices once */
 if(S.nameV!==1){S.readName=false;S.nameV=1} // itay: don't say who sent it (can be turned back on in Voice)
@@ -3079,17 +3102,25 @@ async function aiStream(text,he,name,sess,alive,ov){
 aiStream.speed=1;
 function aiSegs(text,he,name,ov){
   const en=aiVoice(ov&&ov.en||pickVoice('ai',name,false));let hv=aiVoice(ov&&ov.he||S.vhe.ai||D.vhe.ai);if(hv.eng!=='piper')hv=aiVoice('he:shaul');
-  const runs=[];let curL=he?'he':'en';
-  // a word that mixes scripts ("ב-level", "GGים") is split, so each part goes to the voice that can say it
-  text=String(text).replace(/([\u05D0-\u05EA])[-\u05BE]?(?=[A-Za-z])/g,'$1 ').replace(/([A-Za-z])-?(?=[\u05D0-\u05EA])/g,'$1 ');
-  for(const w of text.split(/(\s+)/)){
-    const L=/[\u05D0-\u05EA]/.test(w)?'he':/[A-Za-z]/.test(w)?'en':null;
-    if(L)curL=L;const l=L||curL;
-    if(runs.length&&runs[runs.length-1].l===l)runs[runs.length-1].t+=w;else runs.push({l,t:w});
-  }
-  return runs.filter(r=>/[\p{L}\d]/u.test(r.t)).map(r=>{const v=r.l==='he'?hv:en;
-    const t=r.l==='he'?heTxt(r.t).replace(/[A-Za-z]/g,''):r.t;
-    return{url:v.url,sid:v.sid,label:v.label,he:r.l==='he',sp:r.l==='he'?hv.sp:1,st:r.l==='he'?hv.st:null,text:t.trim()}}).filter(x=>x.text);
+  // one voice per line (itay): Hebrew reads everything, English words included, in an Israeli way
+  if(he){const t=heTxt(heLatin(String(text))).replace(/[A-Za-z]/g,'').replace(/\s+/g,' ').trim();
+    return /[\p{L}\d]/u.test(t)?[{url:hv.url,sid:hv.sid,label:hv.label,he:true,sp:hv.sp,st:hv.st,text:t}]:[]}
+  const t=String(text).replace(/[\u0590-\u05FF]+/g,' ').replace(/\s+/g,' ').trim();
+  return /[\p{L}\d]/u.test(t)?[{url:en.url,sid:en.sid,label:en.label,he:false,sp:1,st:null,text:t}]:[];
+}
+/* English words written in Hebrew letters, the way an Israeli would say them: "gg ez bro" -> "ג'י ג'י איזי ברו" */
+const HE_WORDS={gg:"ג'י ג'י",ggs:"ג'י ג'יז",ez:'איזי',lol:'לול',lmao:'למאו',bro:'ברו',bruh:'בראה',ok:'אוקיי',okay:'אוקיי',omg:'או מיי גאד',wtf:'וואט דה פאק',xd:'אקס די',nice:'נייס',hi:'היי',hey:'היי',hello:'הלו',yes:'יס',yeah:'יה',no:'נו',chat:"צ'אט",stream:'סטרים',streamer:'סטרימר',kick:'קיק',kicks:'קיקס',sub:'סאב',subs:'סאבס',lets:'לטס',go:'גו',love:'לאב',you:'יו',the:'דה',what:'וואט',ty:'טנקיו',thanks:'טנקס',thx:'טנקס',please:'פליז',pls:'פליז',clutch:"קלאץ'",level:'לבל',kills:'קילס',kill:'קיל',game:'גיים',win:'ווין',noob:'נוב',pro:'פרו',op:'או פי',w:'דאבל יו',l:'אל',f:'אף',rip:'ריפ',hype:'הייפ',up:'אפ',top:'טופ',cap:'קאפ',mod:'מוד',mods:'מודס',vip:'וי איי פי',tts:'טי טי אס',live:'לייב',follow:'פולו',bot:'בוט',good:'גוד',bad:'בד',cool:'קול',fire:'פייר',king:'קינג',boss:'בוס',minecraft:'מיינקראפט',fortnite:'פורטנייט',valorant:'ולורנט',roblox:'רובלוקס',fifa:'פיפא',cs:'סי אס',discord:'דיסקורד',youtube:'יוטיוב',tiktok:'טיקטוק',instagram:'אינסטגרם',twitch:'טוויץ\''};
+const HE_ABC={a:'איי',b:'בי',c:'סי',d:'די',e:'אי',f:'אף',g:"ג'י",h:"אייץ'",i:'איי',j:"ג'יי",k:'קיי',l:'אל',m:'אם',n:'אן',o:'או',p:'פי',q:'קיו',r:'אר',s:'אס',t:'טי',u:'יו',v:'וי',w:'דאבל יו',x:'אקס',y:'וואי',z:'זי'};
+function heLatin(t){
+  return t.replace(/[A-Za-z]+(?:'[a-z]+)?/g,w=>{
+    const k=w.toLowerCase();if(HE_WORDS[k])return ' '+HE_WORDS[k]+' ';
+    if(w.length<=3&&w===w.toUpperCase())return ' '+[...k].map(c=>HE_ABC[c]||'').join(' ')+' '; // acronyms: spell them
+    let r=k.replace(/'/g,'').replace(/tion/g,'שן').replace(/sh/g,'ש').replace(/ch/g,"צ'").replace(/th/g,'ת').replace(/ph/g,'פ').replace(/ck/g,'ק').replace(/qu/g,'קו').replace(/oo/g,'ו').replace(/ee|ea/g,'י').replace(/c(?=[eiy])/g,'ס')
+      .replace(/ay/g,'יי').replace(/^a/,'א').replace(/^[eiou]/,m=>'א'+m).replace(/a/g,'א').replace(/e(?=$)/,'').replace(/e/g,'').replace(/[iy]/g,'י').replace(/[ou]/g,'ו')
+      .replace(/[a-z]/g,c=>({b:'ב',c:'ק',d:'ד',f:'פ',g:'ג',h:'ה',j:"ג'",k:'ק',l:'ל',m:'מ',n:'נ',p:'\uE001',q:'ק',r:'ר',s:'ס',t:'ט',v:'ו',w:'ו',x:'קס',z:'ז'}[c]||''));
+    r=r.replace(/מ$/,'ם').replace(/נ$/,'ן').replace(/פ$/,'ף').replace(/צ$/,'ץ').replace(/\uE001/g,'פ');
+    return ' '+r+' ';
+  });
 }
 let aiState='idle',aiLast='',aiWho='',vReadyTxt='';
 const vName=v=>v.label.replace(/^(English|Hebrew) voice /,'');
@@ -3307,7 +3338,7 @@ function voiceWords(){
 /* ---------- queue ---------- */
 function add(o,front){
   const text=clean(o.text);if(!text)return;
-  const it={id:++seq,name:clean(String(o.name||'').slice(0,40)).slice(0,25)||'Someone',text,amt:o.amt||'',src:o.src||'Manual',chat:!!o.chat,ok:!(S.approve&&(o.chat||o.viewer)),sample:!!o.sample,announce:!!o.announce,vo:o.vo||null,he:S.autoHe&&isHe(text)};
+  const it={id:++seq,name:clean(String(o.name||'').slice(0,40)).slice(0,25)||'Someone',text,amt:o.amt||'',src:o.src||'Manual',chat:!!o.chat,ok:!(S.approve&&(o.chat||o.viewer)),sample:!!o.sample,announce:!!o.announce,vo:o.vo||null,he:o.vo&&o.vo.en?false:o.vo&&o.vo.he?true:S.readLang==='en'?S.autoHe&&isHe(text):true,rtl:isHe(text)};
   front?Q.unshift(it):Q.push(it);
   render();pump();
 }
@@ -3341,7 +3372,7 @@ function showCard(it){
   const k=Object.keys(ICON).find(k=>it.src.startsWith(k));
   $('cSrc').innerHTML=it.src==='Manual'?'':(k?ICON[k]:'')+esc(it.src);
   words=[];const re=/\S+/g;let m;while(m=re.exec(it.text))words.push({s:m.index,e:m.index+m[0].length});
-  $('cMsg').dir=it.he?'rtl':'ltr';
+  $('cMsg').dir=(it.rtl!=null?it.rtl:it.he)?'rtl':'ltr';
   $('cMsg').innerHTML=words.map(w=>`<span>${esc(it.text.slice(w.s,w.e))}</span> `).join('');
   $('cBar').style.width='0';
   $('card').classList.add('show');$('idle').classList.add('hide');
@@ -3616,11 +3647,12 @@ $('events').innerHTML=EVENTS.map(([k,l,p])=>`<div class="ev"><input type="checkb
 const nums=['rate','pitch','vol','maxLen','hold','cool','bitsMin','kicksMin','tipsMin','scale','cbN','cbFade','cbSize'],
   texts=['azReg','pos','cbPos','enter','viz','alertPos','cmd','banned','twitch','kick','kickId','tipTok','chosenList','accent','bots','botRelay','rewardName'],
   bools=['showAv','showSrc','fxAlerts','fxParticles','fxChime','autoHe','randomVoice','readName','approve','stripLinks','bitsOn','kicksOn','tipsOn','subsOn','readEmpty','autoConn','skipCmds','rewardsOn','modCmds','viewerVoice','showCard','txtStrong','chatBox','noRepeat','skipEmoji'],
-  segs={bgSeg:'bg',tipProv:'tipProv'};
+  segs={bgSeg:'bg',tipProv:'tipProv',readSeg:'readLang'};
 function syncUI(){
   nums.forEach(k=>$(k).value=S[k]);texts.forEach(k=>$(k).value=S[k]);bools.forEach(k=>$(k).checked=!!S[k]);
   $('rateV').textContent=(+S.rate).toFixed(2)+'×';$('pitchV').textContent=(+S.pitch).toFixed(2);$('volV').textContent=Math.round(S.vol*100)+'%';
   document.querySelectorAll('#rules .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[g.dataset.k])));
+  document.querySelectorAll('#cbSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.chatBox?'1':'0')));$('qcbPos').value=S.cbPos;$('qcbPos').disabled=!S.chatBox;
   for(const [id,k] of Object.entries(segs))document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]));
   const st=$('stage');st.className='stage th-'+S.theme+' en-'+S.enter+' pos-'+S.pos+(S.bg!=='scene'?' '+S.bg:'')+(cur?' speaking':'')+(S.viz!=='none'?' vz-on':'')+(S.showAv?'':' no-av')+(S.showSrc?'':' no-src')+(S.showCard?'':' no-card')+(S.txtStrong?' txt-strong':'');cbSync();
   $('card').style.zoom=S.scale;$('scaleV').textContent=Math.round(S.scale*100)+'%';
@@ -3740,6 +3772,8 @@ $('fxTests').addEventListener('click',e=>{const b=e.target.closest('button[data-
     tip:['tips',{name:'Kettle',text:'For the new keyboard',value:5,amt:'$5.00',announce:'Kettle tipped $5.00',src:'Tip',fx:'tip'}]}[k];
   const was=paused;paused=false;const on=S[D2[0]+'On'];S[D2[0]+'On']=true;const mn=S[D2[0]+'Min'];S[D2[0]+'Min']=0;event(D2[0],D2[1]);S[D2[0]+'On']=on;S[D2[0]+'Min']=mn;paused=was;render()});
 $('rules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.parentElement.dataset.k]=b.dataset.v;save();syncUI()});
+$('cbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.chatBox=b.dataset.v==='1';save();syncUI();if(S.chatBox)toast('Chat shows on stream. Copy the OBS link again so OBS gets it.')}});
+$('qcbPos').addEventListener('change',()=>{S.cbPos=$('qcbPos').value;save();syncUI()});
 for(const [id,k] of Object.entries(segs))$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){S[k]=b.dataset.v;save();syncUI()}});
 
 /* ---------- actions ---------- */
