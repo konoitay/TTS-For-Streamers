@@ -179,6 +179,10 @@ details.more summary{font-weight:500;color:var(--soft);font-size:13px;min-height
 .pick button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--deep))}
 button.link{background:none;border:0;min-height:0;padding:0;color:var(--ink);text-decoration:underline;font-weight:500;font-size:13px}
 
+body.pv #stage{position:fixed;z-index:61;left:24px;top:50%;width:var(--pvw,60vw);translate:0 -50%;box-shadow:0 30px 90px #000c,0 0 0 1px #ffffff22;animation:pvin .3s ease}
+body.pv #stage .ph::after{content:"Live preview: changes show here";margin-left:6px;color:#fff9}
+body.pv #ovBtn{display:none}
+@keyframes pvin{from{opacity:0;transform:scale(.97)}}
 .scrim{position:fixed;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
 .scrim.on{opacity:1;pointer-events:auto}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:31;transform:translateX(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:0 20px 30px}
@@ -578,6 +582,8 @@ details.grp[open]{padding-bottom:14px}
 body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 .cbox .cm{background:rgba(12,14,19,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:7px 12px;color:#f3f4f6;line-height:1.35;animation:cbin .35s cubic-bezier(.2,.8,.3,1);transition:opacity .6s,transform .6s;overflow-wrap:anywhere}
 .cbox .cm b{color:var(--a,#e5484d);margin-inline-end:6px;font-weight:700}
+.cbox .bdg{width:1.1em;height:1.1em;border-radius:3px;vertical-align:-.18em;margin-inline-end:3px;padding:1px;box-sizing:border-box;object-fit:contain}.cbox img.bdg{padding:0}
+.cbox .em{height:1.7em;vertical-align:middle;margin:-.25em 1px}
 .cbox .cm.out{opacity:0;transform:translateY(-6px)}
 @keyframes cbin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.cbox .cm{animation:none;transition:none}}
@@ -585,7 +591,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 .obsb{position:absolute;z-index:5;top:20px;left:20px;max-width:min(560px,80%);background:rgba(12,14,19,.82);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 14px;color:#f3f4f6;font:500 15px/1.45 'Inter Tight',Rubik,system-ui,sans-serif}
 .obsb b{display:block;font-weight:700;margin-bottom:2px}.obsb .ok{color:#3dd68c}.obsb .err{color:#ff8a8d}.obsb .busy{color:#f5d90a}
 .obstale{display:block;margin-top:6px;color:#f5d90a;font-size:13px}
-.lpanel{padding:12px 14px}.lpanel .readsw{margin:0}.lpanel .readsw+.readsw{margin-top:8px}
+.lpanel{padding:12px 14px}.lpanel .outnote{margin:6px 2px 0;font-size:12.5px}.lpanel .readsw{margin:0}.lpanel .readsw+.readsw{margin-top:8px}
 .readsw{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--deep)}
 .readsw>span{font-weight:600;font-size:14px;white-space:nowrap;min-width:118px}.readsw .seg{flex:1}.readsw .seg button{min-height:40px;font-size:15px;font-weight:600}
 .readsw{flex-wrap:wrap}.readsw .seg{flex:1 1 150px;min-width:150px}.readsw select{width:auto;flex:1 1 120px}
@@ -647,6 +653,8 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
   <div class="col side">
     <section class="panel lpanel">
       <div class="readsw"><span>Read chat in</span><div class="seg" id="readSeg" role="group" aria-label="Reading language"><button data-v="he">עברית</button><button data-v="en">English</button></div></div>
+      <div class="readsw"><span>Voice plays in</span><div class="seg" id="outSeg" role="group" aria-label="Where the voice plays"><button data-v="obs">OBS</button><button data-v="tab">This tab</button></div></div>
+      <p class="note outnote" id="outNote" hidden>This tab stays quiet for chat, so you never hear two voices. Hear and Say it still play here.</p>
       <div class="readsw"><span>Chat on stream</span><div class="seg" id="cbSeg" role="group" aria-label="Show chat on stream"><button data-v="0">Off</button><button data-v="1">On</button></div><select id="qcbPos" aria-label="Chat box position"><option value="tr">Top right</option><option value="tl">Top left</option><option value="mr">Middle right</option><option value="ml">Middle left</option></select></div>
     </section>
     <section class="panel setup" id="setupP" hidden>
@@ -2875,7 +2883,7 @@ const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:
   ...RULES0,rulesV:2,chosenList:'',cmd:'!tts',cool:0,approve:false,
   bitsOn:true,bitsMin:100,rewardsOn:true,rewardName:'tts, text to speech',bots:'botrix, kickbot, kicklet, botisimo, nightbot, streamelements, streamlabs, moobot, fossabot, wizebot, sery_bot',skipCmds:true,botRelay:'',kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
   twitch:'',kick:'',kickId:'',kickChan:'',kickKey:'',tipProv:'none',tipTok:'',autoConn:true,
-  theme:'minimal',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:true,fxParticles:true,fxChime:true,fxV:3,alertPos:'top',pos:'tr',accent:'#e5484d',bg:'scene',readLang:'he',maxLen:200,hold:2.5,banned:'',stripLinks:true,showCard:true,txtStrong:false,chatBox:false,cbPos:'mr',cbN:6,cbFade:30,cbSize:1,noRepeat:true,skipEmoji:true};
+  theme:'minimal',enter:'slide',scale:1,viz:'bars',showAv:true,showSrc:true,fxAlerts:true,fxParticles:true,fxChime:true,fxV:3,alertPos:'top',pos:'tr',accent:'#e5484d',bg:'scene',readLang:'he',outAt:'tab',maxLen:200,hold:2.5,banned:'',stripLinks:true,showCard:true,txtStrong:false,chatBox:false,cbPos:'mr',cbN:6,cbFade:30,cbSize:1,noRepeat:true,skipEmoji:true};
 let S={...D};let hadSaved=false;try{hadSaved=!!localStorage.getItem(KEY)}catch(e){}
 try{S={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let OBS=false;
@@ -2890,6 +2898,7 @@ if(String(S.vhe.se).includes('|'))S.vhe.se='g:iw';
 if(S.rulesV!==2){Object.assign(S,RULES0);S.rulesV=2}
 if(S.provV!==3){if(S.prov==='se'||S.prov==='edge')S.prov='ai';S.provV=3}
 /* v6: Voicebox is TTS-only by default; the streamer's own alert tools handle pop-ups and sounds */
+if(!OBS&&S.obsSig&&!S.outSet&&S.outV!==1){S.outAt='obs';S.outV=1} /* the OBS source reads chat; this tab reading too = two voices at once */
 if(S.cardV!==1){if(!OBS){S.theme='minimal';S.pos='tr';if(S.cbPos==='tr')S.cbPos='mr'}S.cardV=1}
 if(S.fxV!==3){S.fxAlerts=S.fxParticles=S.fxChime=true;S.fxV=3} /* itay: pop-ups on by default, Voicebox replaces BotRix alerts */
 /* v9: fewer, better voices; Hebrew moves to the real Israeli studio voices once */
@@ -3083,12 +3092,14 @@ async function aiStream(text,he,name,sess,alive,ov){
     const g=segs[i];
     if(g.he&&pk){
       // On a computer that makes speech slower than it plays, hold back just enough audio first so the line never stutters.
-      let got=false,held=[],hd=0,made=0;const r=rate*(hv.sp||1),ts=performance.now(),need=Math.min(4,Math.max(0,g.text.length*.08/r*(1-aiStream.speed/1.15)));
-      const out=(y,sr)=>{if(held){held.push([y,sr]);hd+=y.length/sr;if(hd<need)return;for(const[a,b]of held)put(a,b);held=null}else put(y,sr)};
+      let got=false,held=[],hd=0,made=0;const r=rate*(hv.sp||1),ts=performance.now(),D=g.text.length*.085/r;
+      // hold back enough audio that the rest is ready before it's needed: need = length x (1 - speed), speed taken from this line as it's being made
+      const out=(y,sr)=>{if(held){held.push([y,sr]);hd+=y.length/sr;const el=(performance.now()-ts)/1000,v=made>.6&&el>0?Math.min(aiStream.speed,made/el):aiStream.speed;
+        if(hd<D&&hd<Math.min(6,D*(1-v/1.1)))return;for(const[a,b]of held)put(a,b);held=null}else put(y,sr)};
       try{
         await VBPK.stream(g.text,hv.voice,hv.temp,m=>{got=true;made+=m.chunk.length/m.sampleRate;const y=stretch(m.chunk,r,m.sampleRate);out(y.subarray(0,Math.min(y.length,Math.floor(m.chunk.length/r))),m.sampleRate)});
         if(held)for(const[a,b]of held)put(a,b);
-        const sec=(performance.now()-ts)/1000;if(made>1&&sec>0)aiStream.speed=Math.min(3,.5*aiStream.speed+.5*made/sec);
+        const sec=(performance.now()-ts)/1000;if(made>1&&sec>0){aiStream.speed=Math.min(3,.5*aiStream.speed+.5*made/sec);try{localStorage.setItem('vb_speed',aiStream.speed.toFixed(3))}catch(e){}}
         put(new Float32Array(2880),24000);i++;continue;
       }catch(e){
         if(!alive())return;if(got)throw e;
@@ -3099,7 +3110,7 @@ async function aiStream(text,he,name,sess,alive,ov){
     await VBAI.stream(segs.slice(i,j),rate,m=>{put(m.pcm,m.sr);if(nt&&/debug/.test(location.hash))nt.textContent+=` [pron ${m.ms[0]} ms, voice ${m.ms[1]} ms for ${m.ms[2]} ms]`});i=j;
   }
 }
-aiStream.speed=1;
+aiStream.speed=(()=>{try{const v=+localStorage.getItem('vb_speed');if(v>0)return Math.max(.3,Math.min(3,v))}catch(e){}return .8})();
 function aiSegs(text,he,name,ov){
   const en=aiVoice(ov&&ov.en||pickVoice('ai',name,false));let hv=aiVoice(ov&&ov.he||S.vhe.ai||D.vhe.ai);if(hv.eng!=='piper')hv=aiVoice('he:shaul');
   // one voice per line (itay): Hebrew reads everything, English words included, in an Israeli way
@@ -3277,9 +3288,27 @@ const botList=()=>String(S.bots||'').toLowerCase().split(',').map(s=>s.trim().re
 /* chat box on stream: the last few chat messages, fading out after a while */
 function cbSync(){const b=$('cbox');if(!b)return;b.hidden=!S.chatBox;b.className='cbox p-'+(S.cbPos||'tr');b.style.setProperty('--cbs',S.cbSize||1);b.style.setProperty('--a',S.accent);
   while(b.children.length>Math.max(1,+S.cbN||6))b.firstChild.remove()}
-function cbAdd(user,text){
-  if(!S.chatBox)return;const t=clean(text);if(!t)return;const b=$('cbox');
-  const d=document.createElement('div');d.className='cm';d.dir='auto';d.innerHTML='<b></b><span></span>';d.firstChild.textContent=user;d.lastChild.textContent=t;
+/* Kick chat look: badges, name colour, emotes and Kick emojis as pictures */
+const KB={broadcaster:['#e9113c','<path d="M3 6h11v12H3zM15 10l6-3v10l-6-3z"/>'],moderator:['#00c7ff','<path d="M14 3l7 7-9 9-2-2 2-2-5-5-2 2-2-2z"/>'],vip:['#e005b9','<path d="M5 4h14l3 5-10 12L2 9z"/>'],
+  og:['#00b4a0','<text x="12" y="16.5" font-size="10" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial">OG</text>'],founder:['#ffc800','<path d="M12 3l2.6 6 6.4.5-4.9 4.2 1.5 6.3L12 16.7 6.4 20l1.5-6.3L3 9.5l6.4-.5z"/>'],
+  subscriber:['#53fc18','<path d="M12 3l2.6 6 6.4.5-4.9 4.2 1.5 6.3L12 16.7 6.4 20l1.5-6.3L3 9.5l6.4-.5z"/>'],sub_gifter:['#2ea8ff','<path d="M3 9h18v4H3zM5 13h14v8H5zM11 9h2v12h-2zM12 9C9 4 5 5 7 9M12 9c3-5 7-4 5 0"/>'],
+  verified:['#1475e1','<path d="M5 12l5 5 9-10" stroke="#fff" stroke-width="3" fill="none"/>'],staff:['#53fc18','<path d="M4 4h16v16H4z"/>']};
+let kickSubBadges=[];
+function badgeHtml(b){const t=String(b&&b.type||'');
+  if(t==='subscriber'&&kickSubBadges.length){const m=+b.count||1;const x=kickSubBadges.filter(k=>k.months<=m).sort((a,c)=>c.months-a.months)[0]||kickSubBadges[0];
+    if(x&&x.src)return `<img class="bdg" alt="" src="${esc(x.src)}">`}
+  const k=KB[t];if(!k)return '';const fg=t==='verified'||t==='og'?'':' fill="#fff"';
+  return `<svg class="bdg" viewBox="0 0 24 24" style="background:${k[0]}"${fg}>${k[1]}</svg>`}
+function cbRich(raw){ // raw Kick text with [emote:id:name] -> safe HTML with emote pictures
+  return String(raw).split(/(\[emote:\d+:[^\]]*\])/g).map(p=>{const m=p.match(/^\[emote:(\d+):([^\]]*)\]$/);
+    return m?`<img class="em" alt="${esc(m[2])}" title="${esc(m[2])}" src="https://files.kick.com/emotes/${m[1]}/fullsize" onerror="this.replaceWith(document.createTextNode(this.alt))">`:(c=>esc((/^\s/.test(p)?' ':'')+c+(c&&/\s$/.test(p)?' ':'')))(clean(p))}).join('')}
+function cbAdd(user,text,x){
+  if(!S.chatBox)return;x=x||{};const t=clean(text);if(!t&&!x.raw)return;const b=$('cbox');
+  const d=document.createElement('div');d.className='cm';d.dir='auto';d.innerHTML='<b></b><span></span>';d.firstChild.textContent=user;
+  if(x.badges&&x.badges.length)d.firstChild.insertAdjacentHTML('afterbegin',x.badges.map(badgeHtml).join(''));
+  if(x.color&&/^#[0-9a-f]{3,8}$/i.test(x.color))d.firstChild.style.color=x.color;
+  if(x.raw)d.lastChild.innerHTML=cbRich(x.raw);else d.lastChild.textContent=t;
+  if(!d.lastChild.textContent.trim()&&!d.lastChild.querySelector('img'))return;
   b.appendChild(d);while(b.children.length>Math.max(1,+S.cbN||6))b.firstChild.remove();
   if(+S.cbFade>0)setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),700)},S.cbFade*1000);
 }
@@ -3288,9 +3317,9 @@ const lastMsg={},SK=[];
 function skipped(user,text,why){SK.unshift({user:String(user).slice(0,25),text:String(text).slice(0,80),why,at:new Date()});SK.length=Math.min(SK.length,30);
   const l=$('skList');if(!l)return;$('skN').textContent=SK.length;
   l.innerHTML=SK.map(x=>`<li><span class="m"><b>${esc(x.user)}</b> · ${x.at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span class="t">${esc(x.text)}</span><span class="why">${esc(x.why)}</span></li>`).join('')}
-function chat(src,user,roles,text,login){
+function chat(src,user,roles,text,login,x){
   const lg=String(login||user||'').trim().toLowerCase();
-  if(!(roles.includes('bot')||botList().includes(lg)))cbAdd(user,text);
+  if(!(roles.includes('bot')||botList().includes(lg)))cbAdd(user,text,x);
   if(roles.includes('bot')||botList().includes(lg)){
     // bots (BotRix and friends) are never read, unless they relay a message with the chosen prefix
     const pre=String(S.botRelay||'').trim(),raw=String(text||'').normalize('NFKC').replace(INVIS,'').trim();
@@ -3325,7 +3354,7 @@ function event(kind,o){
   if(o.fx&&window.VBFX&&(S.fxAlerts||S.fxParticles||S.fxChime))try{VBFX.celebrate({kind:o.fx,name:o.name,amount:o.amt||'',count:o.count||0,months:o.months||0,value:+o.value||o.count||1,message:clean(o.text||'')})}catch(e){}
   let text=o.text||'',announce=false;
   if(!clean(text)){if(!S.readEmpty)return;text=o.announce;announce=true}
-  add({name:o.name,text,amt:o.amt,src:o.src,announce,viewer:!announce});
+  add({name:o.name,text,amt:o.amt,src:o.src,announce,viewer:!announce,live:true});
 }
 
 /* names viewers can type to pick a voice, in English and Hebrew */
@@ -3338,7 +3367,7 @@ function voiceWords(){
 /* ---------- queue ---------- */
 function add(o,front){
   const text=clean(o.text);if(!text)return;
-  const it={id:++seq,name:clean(String(o.name||'').slice(0,40)).slice(0,25)||'Someone',text,amt:o.amt||'',src:o.src||'Manual',chat:!!o.chat,ok:!(S.approve&&(o.chat||o.viewer)),sample:!!o.sample,announce:!!o.announce,vo:o.vo||null,he:o.vo&&o.vo.en?false:o.vo&&o.vo.he?true:S.readLang==='en'?S.autoHe&&isHe(text):true,rtl:isHe(text)};
+  const it={id:++seq,name:clean(String(o.name||'').slice(0,40)).slice(0,25)||'Someone',text,amt:o.amt||'',src:o.src||'Manual',chat:!!o.chat,live:!!(o.chat||o.live),ok:!(S.approve&&(o.chat||o.viewer)),sample:!!o.sample,announce:!!o.announce,vo:o.vo||null,he:o.vo&&o.vo.en?false:o.vo&&o.vo.he?true:S.readLang==='en'?S.autoHe&&isHe(text):true,rtl:isHe(text)};
   front?Q.unshift(it):Q.push(it);
   render();pump();
 }
@@ -3407,6 +3436,9 @@ function play(it){
   const aiWait=S.prov==='ai'&&S.dlOk&&aiState!=='ready';if(aiWait&&canNet&&!OBS){toast('The voice is still loading. This line plays as soon as it’s ready (progress is in the Voice box).');if(aiState!=='busy')aiPreload(true)}
   guardT=setTimeout(end,full.split(' ').length*60000/(100*S.rate)+(aiWait?180000:15000));
   const start=()=>{if(my===token){$('stage').classList.add('speaking');window.VBViz&&VBViz.setActive(true);if(S.prov==='ai'&&aiWho&&$('vStat').dataset.st!=='err')vStat('speaking','Speaking now: '+aiWho)}};
+  if(!OBS&&S.outAt==='obs'&&it.live){ // OBS reads this one aloud; this tab only shows it
+    start();const n=words.length||1,per=60000/(150*(+S.rate||1));let k=0;mark(0);
+    clearInterval(fallT);fallT=setInterval(()=>{if(my!==token)return clearInterval(fallT);k++;if(k>=n){clearInterval(fallT);return end()}mark(k)},per);return}
   const steps=plan(it);
   const next=i=>{
     if(my!==token)return;
@@ -3559,6 +3591,7 @@ async function kick(){
   let id=String(S.kickId||'').trim().replace(/\D/g,''),chan=String(S.kickChan||'').trim();
   if(!canNet){chip('chipKk','err','Kick blocked here');toast('Kick can\u2019t connect inside this preview. Open the voicebox.html file, or use the OBS link.');return null}
   $('kickLink').href='https://kick.com/api/v2/channels/'+encodeURIComponent(slug);
+  fetch('https://kick.com/api/v2/channels/'+encodeURIComponent(slug)).then(r=>r.json()).then(j=>{kickSubBadges=(j.subscriber_badges||[]).map(b=>({months:+b.months||0,src:b.badge_image&&b.badge_image.src})).filter(b=>b.src)}).catch(()=>{});
   if(!id){
     chip('chipKk','','Finding channel');
     try{const r=await fetch('https://kick.com/api/v2/channels/'+encodeURIComponent(slug));if(r.status===404)throw new Error('404');const j=await r.json();id=String(j.chatroom.id);chan=String(j.id||'');S.kickId=id;S.kickChan=chan;$('kickId').value=id;save()}
@@ -3596,7 +3629,7 @@ async function kick(){
         const s=d.sender||{},roles=[];
         for(const b of s.identity?.badges||[]){const t=b.type;if(t==='broadcaster')roles.push('broadcaster');if(t==='moderator')roles.push('mod');if(t==='vip')roles.push('vip');if(t==='subscriber'||t==='founder'||t==='og')roles.push('sub');if(/bot/i.test(t))roles.push('bot')}
         if(s.slug===slug)roles.push('broadcaster');
-        chat('Kick',s.username||'Someone',roles,String(d.content||'').replace(/\[emote:\d+:[^\]]*\]/g,'').trim(),String(s.username||'').toLowerCase());
+        chat('Kick',s.username||'Someone',roles,String(d.content||'').replace(/\[emote:\d+:[^\]]*\]/g,'').trim(),String(s.username||'').toLowerCase(),{raw:String(d.content||''),badges:s.identity?.badges||[],color:s.identity?.color});
       } else if(/GiftedSubscriptions|GotGiftSubscriptions/.test(name)){
         const nm=d.gifter_username||'Someone',n=(d.gifted_usernames||d.usernames||[]).length||1;
         if(once('g'+nm+n))event('subs',{name:nm,text:'',announce:`${nm} gifted ${n} sub${n>1?'s':''}`,src:'Kick gift',fx:'gift',count:n});
@@ -3647,11 +3680,12 @@ $('events').innerHTML=EVENTS.map(([k,l,p])=>`<div class="ev"><input type="checkb
 const nums=['rate','pitch','vol','maxLen','hold','cool','bitsMin','kicksMin','tipsMin','scale','cbN','cbFade','cbSize'],
   texts=['azReg','pos','cbPos','enter','viz','alertPos','cmd','banned','twitch','kick','kickId','tipTok','chosenList','accent','bots','botRelay','rewardName'],
   bools=['showAv','showSrc','fxAlerts','fxParticles','fxChime','autoHe','randomVoice','readName','approve','stripLinks','bitsOn','kicksOn','tipsOn','subsOn','readEmpty','autoConn','skipCmds','rewardsOn','modCmds','viewerVoice','showCard','txtStrong','chatBox','noRepeat','skipEmoji'],
-  segs={bgSeg:'bg',tipProv:'tipProv',readSeg:'readLang'};
+  segs={bgSeg:'bg',tipProv:'tipProv',readSeg:'readLang',outSeg:'outAt'};
 function syncUI(){
   nums.forEach(k=>$(k).value=S[k]);texts.forEach(k=>$(k).value=S[k]);bools.forEach(k=>$(k).checked=!!S[k]);
   $('rateV').textContent=(+S.rate).toFixed(2)+'×';$('pitchV').textContent=(+S.pitch).toFixed(2);$('volV').textContent=Math.round(S.vol*100)+'%';
   document.querySelectorAll('#rules .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[g.dataset.k])));
+  $('outNote').hidden=S.outAt!=='obs';
   document.querySelectorAll('#cbSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.chatBox?'1':'0')));$('qcbPos').value=S.cbPos;$('qcbPos').disabled=!S.chatBox;
   for(const [id,k] of Object.entries(segs))document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]));
   const st=$('stage');st.className='stage th-'+S.theme+' en-'+S.enter+' pos-'+S.pos+(S.bg!=='scene'?' '+S.bg:'')+(cur?' speaking':'')+(S.viz!=='none'?' vz-on':'')+(S.showAv?'':' no-av')+(S.showSrc?'':' no-src')+(S.showCard?'':' no-card')+(S.txtStrong?' txt-strong':'');cbSync();
@@ -3772,6 +3806,7 @@ $('fxTests').addEventListener('click',e=>{const b=e.target.closest('button[data-
     tip:['tips',{name:'Kettle',text:'For the new keyboard',value:5,amt:'$5.00',announce:'Kettle tipped $5.00',src:'Tip',fx:'tip'}]}[k];
   const was=paused;paused=false;const on=S[D2[0]+'On'];S[D2[0]+'On']=true;const mn=S[D2[0]+'Min'];S[D2[0]+'Min']=0;event(D2[0],D2[1]);S[D2[0]+'On']=on;S[D2[0]+'Min']=mn;paused=was;render()});
 $('rules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.parentElement.dataset.k]=b.dataset.v;save();syncUI()});
+$('outSeg').addEventListener('click',()=>{S.outSet=1;save()});
 $('cbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.chatBox=b.dataset.v==='1';save();syncUI();if(S.chatBox)toast('Chat shows on stream. Copy the OBS link again so OBS gets it.')}});
 $('qcbPos').addEventListener('change',()=>{S.cbPos=$('qcbPos').value;save();syncUI()});
 for(const [id,k] of Object.entries(segs))$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){S[k]=b.dataset.v;save();syncUI()}});
@@ -3889,12 +3924,12 @@ $('queue').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.a==='rm')Q=Q.filter(x=>x.id!==id);if(b.dataset.a==='ok'){const it=Q.find(x=>x.id===id);if(it)it.ok=true}render();pump()});
 $('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=H.find(x=>x.id===+b.dataset.id);if(it)add({...it,sample:false},true)});
 /* the OBS link is a snapshot of the settings: remind the streamer to copy it again after changing things */
-const obsSig=()=>{const o={...S};for(const k of ['obsSig','vl','setupDone','setupVoice','setupObs','lang','tut'])delete o[k];let h=0;const j=JSON.stringify(o);for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return String(h)};
+const obsSig=()=>{const o={...S};for(const k of ['obsSig','outAt','outSet','vl','setupDone','setupVoice','setupObs','lang','tut'])delete o[k];let h=0;const j=JSON.stringify(o);for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return String(h)};
 function obsStaleSync(){const n=$('obsStale');if(!n||OBS)return;const st=!!(S.obsSig&&S.obsSig!==obsSig());n.hidden=!st;$('obsBtn').classList.toggle('nudge',st);$('obsBtn').title=st?'You changed settings since you copied the OBS link. Copy it again.':''}
 $('obsBtn').onclick=()=>{
   if(!canNet){toast('Open the voicebox.html file in Chrome first. OBS needs that file, not this preview.');return}
   const link=location.href.split(/[?#]/)[0]+'?obs='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({...S,vl:{}})))));
-  T.obs=true;S.obsSig=obsSig();save();obsStaleSync();navigator.clipboard.writeText(link).then(()=>toast('OBS link copied. Paste it as the URL of a Browser source.'),()=>toast('Couldn’t copy. Allow clipboard access and try again.'));
+  T.obs=true;S.obsSig=obsSig();if(S.outAt!=='obs'&&!S.outSet){S.outAt='obs';syncUI()}save();obsStaleSync();navigator.clipboard.writeText(link).then(()=>toast('OBS link copied. Paste it as the URL of a Browser source.'),()=>toast('Couldn’t copy. Allow clipboard access and try again.'));
 };
 function overlay(on){
   document.body.classList.toggle('ov',on);
@@ -3920,10 +3955,16 @@ $('whoSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 function tab(t){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
-  $('scrim').style.background=t==='look'?'#0003':'';
+  $('scrim').style.background=t==='look'?'#0003':'';pvSync();
 }
 function openSet(t){$('drawer').classList.add('on');$('scrim').classList.add('on');tab(t||'connect')}
-function closeSet(){$('drawer').classList.remove('on');$('scrim').classList.remove('on')}
+function closeSet(){$('drawer').classList.remove('on');$('scrim').classList.remove('on');pvSync()}
+/* while the Overlay tab is open, the overlay preview floats on the left, bright and above everything, so every change is visible live */
+function pvSync(){const on=!OBS&&$('drawer').classList.contains('on')&&!!document.querySelector('#tabs button.on[data-t="look"]')&&innerWidth>=900,st=$('stage'),p=st.parentElement;
+  if(on===document.body.classList.contains('pv'))return;
+  if(on){p.style.minHeight=p.offsetHeight+'px';st.style.setProperty('--pvw',Math.min(innerWidth-520,1100)+'px');document.body.classList.add('pv')}
+  else{document.body.classList.remove('pv');p.style.minHeight=''}}
+addEventListener('resize',()=>{if(document.body.classList.contains('pv'))$('stage').style.setProperty('--pvw',Math.min(innerWidth-520,1100)+'px')});
 document.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openSet(o.dataset.open)});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)});
 $('scrim').onclick=closeSet;$('closeSet').onclick=closeSet;
