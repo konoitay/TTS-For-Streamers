@@ -2587,7 +2587,7 @@ function stretch(x,rate,sr){
   return y;
 }
 /* character effects, rendered offline with Web Audio */
-const VBFX=(()=>{
+const voiceFx=(()=>{
   const noise=(c,sec)=>{const b=c.createBuffer(1,Math.max(1,Math.ceil(sec*c.sampleRate)),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b};
   const ir=(c,sec,dec)=>{const b=c.createBuffer(1,Math.ceil(sec*c.sampleRate),c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,dec);return b};
   const F=(c,type,f,q=.7,g=0)=>{const n=c.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;n.gain.value=g;return n};
@@ -2637,6 +2637,7 @@ function f2wav(x,sr){
   return b;
 }
 const heTxt=t=>t.replace(/\d+(?:[.,]\d+)?/g,m=>heNum(parseFloat(m.replace(',','')))).replace(/%/g,' אחוז');
+window.VBVoiceTools={voiceFx,stretch,f2wav,wav2f,aiVoice:id=>aiVoice(id)};
 async function aiSay(text,he,name){
   const hv=aiVoice(S.vhe.ai||D.vhe.ai),t0=performance.now();let pcm,sr,who;
   if(he&&hv.eng==='pocket'){
@@ -2644,7 +2645,7 @@ async function aiSay(text,he,name){
   }else{
     const segs=aiSegs(text,he,name);const m=await VBAI.say(segs,+S.rate);({pcm,sr}=wav2f(m.wav));who=segs.map(x=>x.label);
   }
-  if(he&&hv.fx){try{pcm=await VBFX(pcm,sr,hv.fx)}catch(e){}}
+  if(he&&hv.fx){try{pcm=await voiceFx(pcm,sr,hv.fx)}catch(e){}}
   const nt=document.getElementById('aiNote');
   if(nt)nt.textContent=`Last line: ${(pcm.length/sr).toFixed(1)} s of speech made in ${((performance.now()-t0)/1000).toFixed(1)} s by ${[...new Set(who.map(x=>x.replace(/^(English|Hebrew) voice /,'')))].join(' + ')}.`;
   return URL.createObjectURL(new Blob([f2wav(pcm,sr)],{type:'audio/wav'}));
