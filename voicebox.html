@@ -2627,6 +2627,7 @@ const voiceFx=(()=>{
     return (await c.startRendering()).getChannelData(0);
   };
 })();
+function resampleTo(x,from,to){if(from===to)return x;const n=Math.round(x.length*to/from),y=new Float32Array(n),k=from/to;for(let i=0;i<n;i++){const q=i*k,j=Math.floor(q),f=q-j;y[i]=(x[j]||0)*(1-f)+(x[j+1]||0)*f}return y}
 function wav2f(buf){const v=new DataView(buf),sr=v.getUint32(24,true),n=(buf.byteLength-44)>>1,x=new Float32Array(n);for(let i=0;i<n;i++)x[i]=v.getInt16(44+i*2,true)/32768;return{pcm:x,sr}}
 function f2wav(x,sr){
   const b=new ArrayBuffer(44+x.length*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
@@ -2641,7 +2642,18 @@ window.VBVoiceTools={voiceFx,stretch,f2wav,wav2f,aiVoice:id=>aiVoice(id)};
 async function aiSay(text,he,name){
   const hv=aiVoice(S.vhe.ai||D.vhe.ai),t0=performance.now();let pcm,sr,who;
   if(he&&hv.eng==='pocket'){
-    const r=await VBPK.say(heTxt(text),hv.voice,hv.temp);sr=r.sampleRate;pcm=stretch(r.audio,(+S.rate||1)*(hv.sp||1),sr);who=[hv.label];
+    // Hebrew parts go to the studio voice, English parts to the English voice, joined in order
+    const segs=aiSegs(text,he,name),parts=[];sr=24000;who=[];
+    try{
+      for(const g of segs){
+        if(g.he){const r=await VBPK.say(g.text,hv.voice,hv.temp);parts.push(resampleTo(stretch(r.audio,(+S.rate||1)*(hv.sp||1),r.sampleRate),r.sampleRate,sr));who.push(hv.label)}
+        else{const m=await VBAI.say([g],+S.rate),d=wav2f(m.wav);parts.push(resampleTo(d.pcm,d.sr,sr));who.push(g.label)}
+        parts.push(new Float32Array(Math.round(sr*.12)));
+      }
+    }catch(e){ // studio voice failed: fall back to Shaul with the same character effect
+      const m=await VBAI.say(segs,+S.rate);({pcm,sr}=wav2f(m.wav));who=segs.map(x=>x.label);parts.length=0;
+    }
+    if(parts.length){pcm=new Float32Array(parts.reduce((a,x)=>a+x.length,0));let o=0;for(const x of parts){pcm.set(x,o);o+=x.length}}
   }else{
     const segs=aiSegs(text,he,name);const m=await VBAI.say(segs,+S.rate);({pcm,sr}=wav2f(m.wav));who=segs.map(x=>x.label);
   }
