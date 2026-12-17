@@ -863,7 +863,11 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
     <div class="grid2"><div><label for="cbPos">Chat box position</label><select id="cbPos"><option value="tr">Top right</option><option value="tl">Top left</option><option value="mr">Middle right</option><option value="ml">Middle left</option></select></div>
     <div><label for="cbN">Messages shown</label><input id="cbN" type="number" min="1" max="15" step="1"></div>
     <div><label for="cbFade">Fade out after (sec, 0 = never)</label><input id="cbFade" type="number" min="0" max="600" step="5"></div>
-    <div><label for="cbSize">Chat text size</label><input id="cbSize" type="range" min="0.7" max="1.6" step="0.05"></div></div>
+    <div><label for="cbSize">Chat text size</label><input id="cbSize" type="range" min="0.7" max="1.6" step="0.05"></div>
+    <div><label for="cbXs">Left to right</label><input id="cbXs" type="range" min="0" max="100" step="0.5"></div>
+    <div><label for="cbYs">Up and down</label><input id="cbYs" type="range" min="0" max="100" step="0.5"></div>
+    <div><label for="cbWs">Chat box width</label><input id="cbWs" type="range" min="10" max="60" step="1"></div></div>
+    <p class="note" style="margin:6px 0 0">Tip: you can also drag the chat box with Move on the preview.</p>
     </details>
     <details class="grp"><summary>Pop-up alerts</summary>    
     <p class="note" style="margin:0 0 8px">Subs, gifted subs, Kicks, bits and tips pop up on stream with a short sound. If BotRix or another tool still shows alerts, turn its alerts off so nothing shows twice.</p>
@@ -2715,6 +2719,7 @@ self.onmessage = async function (e) {
 <script>
 /* Hebrew interface text. Keys are the English text exactly as shown on screen. */
 window.VB_HE={
+"Left to right":"שמאל לימין","Up and down":"למעלה ולמטה","Chat box width":"רוחב תיבת הצ'אט","Tip: you can also drag the chat box with Move on the preview.":"טיפ: אפשר גם לגרור את תיבת הצ'אט עם 'הזזה' בתצוגה המקדימה.",
 "Sub & Kick pop-ups":"התראות סאבים וקיקים",
 "Move":"הזזה","Drag the message or the chat box to place it.":"גררו את ההודעה או את תיבת הצ'אט כדי למקם אותן.","Reset":"איפוס","Done":"סיום","Drag the message and the chat box to where you want them on stream":"גררו את ההודעה ואת תיבת הצ'אט למקום שתרצו בשידור",
 "Add Voicebox to OBS":"הוספת Voicebox ל-OBS","Link copied. Now in OBS:":"הקישור הועתק. עכשיו ב-OBS:","Close":"סגור","In OBS, under":"ב-OBS, תחת","Sources":"מקורות (Sources)",", press":", לחצו","and pick":"ובחרו","Browser":"דפדפן (Browser)",". Name it Voicebox and press OK.":". תנו לו שם Voicebox ולחצו OK.","In":"בשדה",", paste the link (Ctrl+V).":", הדביקו את הקישור (Ctrl+V).","Set":"הגדירו","Width 1920":"רוחב 1920","and":"ו","Height 1080":"גובה 1080","Leave everything else as it is and press":"את כל השאר השאירו כמו שהוא ולחצו","Optional: tick":"לא חובה: סמנו","Control audio via OBS":"Control audio via OBS","to get a volume slider for the voice in the OBS mixer.":"כדי לקבל פס עוצמה לקול במיקסר של OBS.","You only do this once. Changes you make here reach OBS by themselves. Keep the link private and never show it on stream.":"עושים את זה פעם אחת. שינויים שתעשו כאן יגיעו ל-OBS לבד. שמרו את הקישור לעצמכם ואל תראו אותו בשידור.",
@@ -2952,7 +2957,7 @@ if(S.dlOk==null)S.dlOk=hadSaved||OBS;if(OBS)S.dlOk=true;
 if(/-high$/.test(S.ven.ai||''))S.ven={...S.ven,ai:S.ven.ai.replace(/-high$/,'-medium')};
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
 const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
-const VB_BUILD='2026-12-17 11:25';try{document.getElementById('vbBuild').textContent='version '+VB_BUILD}catch(e){}
+const VB_BUILD='2026-12-17 11:30';try{document.getElementById('vbBuild').textContent='version '+VB_BUILD}catch(e){}
 /* Never stuck on an old copy (browsers and OBS keep pages for a while): check version.json, and when a newer one is out,
    reload with a fresh address as soon as nothing is being read. Works in the tab and in the OBS source. */
 (function(){if(!/^https:$/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;let want=null;
@@ -3374,7 +3379,7 @@ function chatDecision(user,roles,text){
 window.VBRules={chat:(...a)=>chat(...a),queue:()=>Q.map(i=>({name:i.name,text:i.text,vo:i.vo})),paused:()=>paused,chatDecision:(...a)=>chatDecision(...a),clean:t=>clean(t),set:o=>Object.assign(S,o)};
 const botList=()=>String(S.bots||'').toLowerCase().split(',').map(s=>s.trim().replace(/^@/,'')).filter(Boolean);
 /* chat box on stream: the last few chat messages, fading out after a while */
-function cbSync(){const b=$('cbox');if(!b)return;b.hidden=!S.chatBox;b.className='cbox p-'+(S.cbPos||'tr')+(S.cbXY?' free':'');if(S.cbXY){b.style.setProperty('--bx',S.cbXY.x+'%');b.style.setProperty('--by',S.cbXY.y+'%')}b.style.setProperty('--cbs',S.cbSize||1);b.style.setProperty('--a',S.accent);
+function cbSync(){const b=$('cbox');if(!b)return;b.hidden=!S.chatBox;b.className='cbox p-'+(S.cbPos||'tr')+(S.cbXY?' free':'');b.style.width=S.cbW?S.cbW+'%':'';if(S.cbXY){b.style.setProperty('--bx',Math.max(0,Math.min(S.cbXY.x,100-(S.cbW||20)))+'%');b.style.setProperty('--by',S.cbXY.y+'%')}b.style.setProperty('--cbs',S.cbSize||1);b.style.setProperty('--a',S.accent);
   while(b.children.length>Math.max(1,+S.cbN||6))b.firstChild.remove()}
 /* Kick chat look: badges, name colour, emotes and Kick emojis as pictures */
 const KB={broadcaster:['#e9113c','<path d="M3 6h11v12H3zM15 10l6-3v10l-6-3z"/>'],moderator:['#00c7ff','<path d="M14 3l7 7-9 9-2-2 2-2-5-5-2 2-2-2z"/>'],vip:['#e005b9','<path d="M5 4h14l3 5-10 12L2 9z"/>'],
@@ -3783,6 +3788,8 @@ function syncUI(){
   $('outNote').hidden=S.outAt!=='obs';
   if(document.activeElement!==$('qMax'))$('qMax').value=S.maxLen;if(document.activeElement!==$('qCool'))$('qCool').value=S.cool;
   document.querySelectorAll('#fxSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.fxAlerts?'1':'0')));
+  {const P={tr:[72,8],tl:[2,8],mr:[72,34],ml:[2,34]}[S.cbPos||'tr']||[72,8],xy=S.cbXY||{x:P[0],y:P[1]};
+   if(document.activeElement!==$('cbXs'))$('cbXs').value=xy.x;if(document.activeElement!==$('cbYs'))$('cbYs').value=xy.y;$('cbWs').value=S.cbW||20}
   document.querySelectorAll('#cbSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.chatBox?'1':'0')));$('qcbPos').value=S.cbPos;$('qcbPos').disabled=!S.chatBox;
   for(const [id,k] of Object.entries(segs))document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]));
   const st=$('stage');st.className='stage th-'+S.theme+' en-'+S.enter+' pos-'+S.pos+(S.bg!=='scene'?' '+S.bg:'')+(cur?' speaking':'')+(S.viz!=='none'?' vz-on':'')+(S.showAv?'':' no-av')+(S.showSrc?'':' no-src')+(S.showCard?'':' no-card')+(S.txtStrong?' txt-strong':'')+(S.cardXY?' free-card':'');if(S.cardXY){st.style.setProperty('--cx',S.cardXY.x+'%');st.style.setProperty('--cy',S.cardXY.y+'%')}cbSync();
@@ -3912,7 +3919,7 @@ $('recBtn').addEventListener('click',()=>{const keep=['kick','kickId','kickChan'
     if(S.chatBox&&!$('cbox').children.length)cbAdd('viewer','This is your chat box',{badges:[{type:'subscriber'}]})};
   const set=v=>{on=v;document.body.classList.toggle('mv',v);$('mvBar').hidden=!v;if(v)sample();else if(!hadCard&&!cur){$('card').classList.remove('show');$('idle').classList.remove('hide')}};
   $('mvBtn').onclick=()=>set(true);$('mvDone').onclick=()=>set(false);
-  $('mvReset').onclick=()=>{S.cardXY=null;S.cbXY=null;save();syncUI()};
+  $('mvReset').onclick=()=>{S.cardXY=null;S.cbXY=null;S.cbW=0;save();syncUI()};
   st.addEventListener('pointerdown',e=>{if(!on)return;const el=e.target.closest('.tcard,.cbox');if(!el)return;e.preventDefault();
     const r=st.getBoundingClientRect(),b=el.getBoundingClientRect();drag={el,dx:e.clientX-b.left,dy:e.clientY-b.top,r,w:b.width,h:b.height};el.setPointerCapture(e.pointerId)});
   st.addEventListener('pointermove',e=>{if(!drag)return;const {r,w,h}=drag;
@@ -3920,6 +3927,9 @@ $('recBtn').addEventListener('click',()=>{const keep=['kick','kickId','kickChan'
     const p={x:+x.toFixed(2),y:+y.toFixed(2)};if(drag.el.id==='card')S.cardXY=p;else S.cbXY=p;syncUI()});
   const end=()=>{if(drag){drag=null;save()}};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
   addEventListener('keydown',e=>{if(on&&e.key==='Escape')set(false)});})();
+['cbXs','cbYs','cbWs'].forEach(id=>$(id).addEventListener('input',()=>{
+  if(id==='cbWs')S.cbW=+$(id).value;else S.cbXY={x:+$('cbXs').value,y:+$('cbYs').value};
+  if(!S.chatBox){S.chatBox=true}if(!$('cbox').children.length)cbAdd('viewer','This is your chat box',{badges:[{type:'subscriber'}]});save();syncUI()}));
 $('outSeg').addEventListener('click',()=>{S.outSet=1;save()});
 $('cbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.chatBox=b.dataset.v==='1';save();syncUI();if(S.chatBox)toast('Chat shows on stream. Copy the OBS link again so OBS gets it.')}});
 $('qcbPos').addEventListener('change',()=>{S.cbPos=$('qcbPos').value;S.cbXY=null;save();syncUI()});
