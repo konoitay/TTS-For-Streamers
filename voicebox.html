@@ -159,6 +159,14 @@ main{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)}
 .wave i{width:5px;height:30%;border-radius:3px;background:#ffffff50;animation:eq 1.4s ease-in-out infinite alternate}
 .wave i:nth-child(2n){animation-delay:-.5s}.wave i:nth-child(3n){animation-delay:-.9s}.wave i:nth-child(4){animation-delay:-.2s}
 .ovb{position:absolute;top:10px;right:10px;min-height:36px;font-size:13px;background:#0008;border-color:#ffffff22}
+.ovb.mvb{right:auto;left:auto;inset-inline-end:118px}
+body.pv .mvb,body.obs .mvb,body.mv .mvb{display:none}
+.mvbar{position:absolute;z-index:9;left:50%;bottom:12px;translate:-50% 0;display:flex;gap:10px;align-items:center;background:#000c;border:1px solid #ffffff22;border-radius:12px;padding:8px 12px;font-size:13px;color:#fff;white-space:nowrap}
+.mvbar[hidden]{display:none}.mvbar .pri{min-height:30px;padding:4px 14px}
+.stage.free-card .tcard{left:var(--cx)!important;top:var(--cy)!important;right:auto!important;bottom:auto!important;translate:none!important}
+.cbox.free{left:var(--bx)!important;top:var(--by)!important;right:auto!important;bottom:auto!important}
+body.mv .stage .tcard,body.mv .cbox{outline:2px dashed #ffffffaa;outline-offset:6px;cursor:grab;pointer-events:auto;touch-action:none}
+body.mv .stage .tcard:active,body.mv .cbox:active{cursor:grabbing}
 body.ov .ovb{display:none}
 .speaking .tcard{box-shadow:0 20px 50px #0008,0 0 0 1px color-mix(in srgb,var(--a) 45%,transparent),0 0 60px -10px color-mix(in srgb,var(--a) 55%,transparent)}
 .sty-minimal.speaking .tcard{box-shadow:none}
@@ -643,6 +651,8 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
       <div class="ph"><b>LIVE</b>Overlay preview</div>
       <div class="idle" id="idle"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="idleTxt">Waiting for messages</span></div>
       <button class="ovb" id="ovBtn" title="Full screen preview">Full screen</button>
+      <button class="ovb mvb" id="mvBtn" title="Drag the message and the chat box to where you want them on stream">Move</button>
+      <div class="mvbar" id="mvBar" hidden>Drag the message or the chat box to place it. <button class="link" id="mvReset">Reset</button> <button class="pri" id="mvDone">Done</button></div>
       <div class="cbox" id="cbox" hidden></div>
       <div class="obsb" id="obsBadge" hidden></div>
       <div class="tcard" id="card">
@@ -2705,6 +2715,7 @@ self.onmessage = async function (e) {
 <script>
 /* Hebrew interface text. Keys are the English text exactly as shown on screen. */
 window.VB_HE={
+"Move":"הזזה","Drag the message or the chat box to place it.":"גררו את ההודעה או את תיבת הצ'אט כדי למקם אותן.","Reset":"איפוס","Done":"סיום","Drag the message and the chat box to where you want them on stream":"גררו את ההודעה ואת תיבת הצ'אט למקום שתרצו בשידור",
 "Add Voicebox to OBS":"הוספת Voicebox ל-OBS","Link copied. Now in OBS:":"הקישור הועתק. עכשיו ב-OBS:","Close":"סגור","In OBS, under":"ב-OBS, תחת","Sources":"מקורות (Sources)",", press":", לחצו","and pick":"ובחרו","Browser":"דפדפן (Browser)",". Name it Voicebox and press OK.":". תנו לו שם Voicebox ולחצו OK.","In":"בשדה",", paste the link (Ctrl+V).":", הדביקו את הקישור (Ctrl+V).","Set":"הגדירו","Width 1920":"רוחב 1920","and":"ו","Height 1080":"גובה 1080","Leave everything else as it is and press":"את כל השאר השאירו כמו שהוא ולחצו","Optional: tick":"לא חובה: סמנו","Control audio via OBS":"Control audio via OBS","to get a volume slider for the voice in the OBS mixer.":"כדי לקבל פס עוצמה לקול במיקסר של OBS.","You only do this once. Changes you make here reach OBS by themselves. Keep the link private and never show it on stream.":"עושים את זה פעם אחת. שינויים שתעשו כאן יגיעו ל-OBS לבד. שמרו את הקישור לעצמכם ואל תראו אותו בשידור.",
 "Up to":"עד","letters":"אותיות","Each viewer waits":"כל צופה מחכה","s":"שנ׳","Mute":"השתק","Never read this person again":"לא להקריא את האדם הזה יותר","Use recommended settings":"הגדרות מומלצות","Unmute":"בטל השתקה","Shortcut: S":"קיצור: S",
 "Click anywhere to turn on the sound":"לחצו בכל מקום כדי להפעיל את הסאונד","Resume":"המשך","These are sample messages.":"אלה הודעות לדוגמה.","Added. Press Resume to play the queue.":"נוסף. לחצו המשך כדי לנגן את התור.","Voice plays in":"הקול מושמע ב","This tab":"הלשונית הזו","This tab stays quiet for chat, so you never hear two voices. Hear and Say it still play here.":"הלשונית הזו שקטה לצ'אט, כדי שלא תשמעו שני קולות. השמע ו\"הקרא\" עדיין מושמעים כאן.",
@@ -2940,7 +2951,7 @@ if(S.dlOk==null)S.dlOk=hadSaved||OBS;if(OBS)S.dlOk=true;
 if(/-high$/.test(S.ven.ai||''))S.ven={...S.ven,ai:S.ven.ai.replace(/-high$/,'-medium')};
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
 const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
-const VB_BUILD='2026-12-17 10:25';try{document.getElementById('vbBuild').textContent='version '+VB_BUILD}catch(e){}
+const VB_BUILD='2026-12-17 11:20';try{document.getElementById('vbBuild').textContent='version '+VB_BUILD}catch(e){}
 /* Never stuck on an old copy (browsers and OBS keep pages for a while): check version.json, and when a newer one is out,
    reload with a fresh address as soon as nothing is being read. Works in the tab and in the OBS source. */
 (function(){if(!/^https:$/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;let want=null;
@@ -3362,7 +3373,7 @@ function chatDecision(user,roles,text){
 window.VBRules={chat:(...a)=>chat(...a),queue:()=>Q.map(i=>({name:i.name,text:i.text,vo:i.vo})),paused:()=>paused,chatDecision:(...a)=>chatDecision(...a),clean:t=>clean(t),set:o=>Object.assign(S,o)};
 const botList=()=>String(S.bots||'').toLowerCase().split(',').map(s=>s.trim().replace(/^@/,'')).filter(Boolean);
 /* chat box on stream: the last few chat messages, fading out after a while */
-function cbSync(){const b=$('cbox');if(!b)return;b.hidden=!S.chatBox;b.className='cbox p-'+(S.cbPos||'tr');b.style.setProperty('--cbs',S.cbSize||1);b.style.setProperty('--a',S.accent);
+function cbSync(){const b=$('cbox');if(!b)return;b.hidden=!S.chatBox;b.className='cbox p-'+(S.cbPos||'tr')+(S.cbXY?' free':'');if(S.cbXY){b.style.setProperty('--bx',S.cbXY.x+'%');b.style.setProperty('--by',S.cbXY.y+'%')}b.style.setProperty('--cbs',S.cbSize||1);b.style.setProperty('--a',S.accent);
   while(b.children.length>Math.max(1,+S.cbN||6))b.firstChild.remove()}
 /* Kick chat look: badges, name colour, emotes and Kick emojis as pictures */
 const KB={broadcaster:['#e9113c','<path d="M3 6h11v12H3zM15 10l6-3v10l-6-3z"/>'],moderator:['#00c7ff','<path d="M14 3l7 7-9 9-2-2 2-2-5-5-2 2-2-2z"/>'],vip:['#e005b9','<path d="M5 4h14l3 5-10 12L2 9z"/>'],
@@ -3772,7 +3783,7 @@ function syncUI(){
   if(document.activeElement!==$('qMax'))$('qMax').value=S.maxLen;if(document.activeElement!==$('qCool'))$('qCool').value=S.cool;
   document.querySelectorAll('#cbSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.chatBox?'1':'0')));$('qcbPos').value=S.cbPos;$('qcbPos').disabled=!S.chatBox;
   for(const [id,k] of Object.entries(segs))document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]));
-  const st=$('stage');st.className='stage th-'+S.theme+' en-'+S.enter+' pos-'+S.pos+(S.bg!=='scene'?' '+S.bg:'')+(cur?' speaking':'')+(S.viz!=='none'?' vz-on':'')+(S.showAv?'':' no-av')+(S.showSrc?'':' no-src')+(S.showCard?'':' no-card')+(S.txtStrong?' txt-strong':'');cbSync();
+  const st=$('stage');st.className='stage th-'+S.theme+' en-'+S.enter+' pos-'+S.pos+(S.bg!=='scene'?' '+S.bg:'')+(cur?' speaking':'')+(S.viz!=='none'?' vz-on':'')+(S.showAv?'':' no-av')+(S.showSrc?'':' no-src')+(S.showCard?'':' no-card')+(S.txtStrong?' txt-strong':'')+(S.cardXY?' free-card':'');if(S.cardXY){st.style.setProperty('--cx',S.cardXY.x+'%');st.style.setProperty('--cy',S.cardXY.y+'%')}cbSync();
   $('card').style.zoom=S.scale;$('scaleV').textContent=Math.round(S.scale*100)+'%';
   document.querySelectorAll('#themeGrid button').forEach(b=>b.classList.toggle('on',b.dataset.th===S.theme));
   if(window.VBViz){VBViz.setStyle(S.viz);VBViz.setAccent(S.accent)}
@@ -3792,7 +3803,7 @@ function syncUI(){
   if(typeof syncV3==='function')syncV3();
 }
 nums.forEach(k=>$(k).addEventListener('input',()=>{const v=parseFloat($(k).value);if(!isNaN(v))S[k]=v;save();syncUI()}));
-texts.forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;if(k==='kick'){S.kickId='';S.kickChan='';$('kickId').value=''}if(k==='kickId'){S.kickChan='';$('kickHelp').hidden=true}save();if(['accent','pos','enter','viz','alertPos'].includes(k))syncUI()}));
+texts.forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;if(k==='pos')S.cardXY=null;if(k==='cbPos')S.cbXY=null;if(k==='kick'){S.kickId='';S.kickChan='';$('kickId').value=''}if(k==='kickId'){S.kickChan='';$('kickHelp').hidden=true}save();if(['accent','pos','enter','viz','alertPos'].includes(k))syncUI()}));
 bools.forEach(k=>$(k).addEventListener('change',()=>{S[k]=$(k).checked;save();syncUI();if(k==='approve'&&!S[k]){Q.forEach(i=>i.ok=true);render();pump()}}));
 $('prov').addEventListener('change',()=>{S.prov=$('prov').value;save();syncUI();fillVoices();if(S.prov==='ai')aiPreload()});
 $('aiPre').onclick=()=>aiPreload();
@@ -3893,9 +3904,23 @@ $('rules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 [['qMax','maxLen'],['qCool','cool']].forEach(([q,k])=>$(q).addEventListener('change',()=>{const v=parseFloat($(q).value);if(!isNaN(v)){S[k]=Math.max(+$(q).min,Math.min(+$(q).max,v));save();syncUI()}}));
 $('recBtn').addEventListener('click',()=>{const keep=['kick','kickId','kickChan','twitch','keys','tipProv','tipTok','vhe','ven','prov','dlOk','myVoices','lang','syncId','syncKey','obsSig','obsSec','outAt','outSet','muted','vol','rate','tut','setupDone','setupVoice','setupObs'];
   const k={};for(const x of Object.keys(S))if(keep.includes(x)||/V$|Set$/.test(x))k[x]=S[x];S={...D,...k,cool:30,maxLen:200};save();syncUI();render();toast('Recommended settings on: mods and chosen people with !tts, Kicks and subs read, 30 s per viewer, minimal text top right, Hebrew.')});
+/* Move mode: drag the message card and the chat box anywhere on the preview; saved as % of the screen, so OBS matches */
+(function(){const st=$('stage');let on=false,drag=null,hadCard=false;
+  const sample=()=>{const c=$('card');hadCard=c.classList.contains('show');if(!hadCard&&!cur){showCard({name:'Viewer',text:S.readLang==='en'?'This is where messages show up':'כאן ההודעות יופיעו על המסך',src:'Kick',amt:'',rtl:S.readLang!=='en',he:S.readLang!=='en'});mark(-1)}
+    if(S.chatBox&&!$('cbox').children.length)cbAdd('viewer','This is your chat box',{badges:[{type:'subscriber'}]})};
+  const set=v=>{on=v;document.body.classList.toggle('mv',v);$('mvBar').hidden=!v;if(v)sample();else if(!hadCard&&!cur){$('card').classList.remove('show');$('idle').classList.remove('hide')}};
+  $('mvBtn').onclick=()=>set(true);$('mvDone').onclick=()=>set(false);
+  $('mvReset').onclick=()=>{S.cardXY=null;S.cbXY=null;save();syncUI()};
+  st.addEventListener('pointerdown',e=>{if(!on)return;const el=e.target.closest('.tcard,.cbox');if(!el)return;e.preventDefault();
+    const r=st.getBoundingClientRect(),b=el.getBoundingClientRect();drag={el,dx:e.clientX-b.left,dy:e.clientY-b.top,r,w:b.width,h:b.height};el.setPointerCapture(e.pointerId)});
+  st.addEventListener('pointermove',e=>{if(!drag)return;const {r,w,h}=drag;
+    const x=Math.max(0,Math.min(100-w/r.width*100,(e.clientX-drag.dx-r.left)/r.width*100)),y=Math.max(0,Math.min(100-h/r.height*100,(e.clientY-drag.dy-r.top)/r.height*100));
+    const p={x:+x.toFixed(2),y:+y.toFixed(2)};if(drag.el.id==='card')S.cardXY=p;else S.cbXY=p;syncUI()});
+  const end=()=>{if(drag){drag=null;save()}};st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+  addEventListener('keydown',e=>{if(on&&e.key==='Escape')set(false)});})();
 $('outSeg').addEventListener('click',()=>{S.outSet=1;save()});
 $('cbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.chatBox=b.dataset.v==='1';save();syncUI();if(S.chatBox)toast('Chat shows on stream. Copy the OBS link again so OBS gets it.')}});
-$('qcbPos').addEventListener('change',()=>{S.cbPos=$('qcbPos').value;save();syncUI()});
+$('qcbPos').addEventListener('change',()=>{S.cbPos=$('qcbPos').value;S.cbXY=null;save();syncUI()});
 for(const [id,k] of Object.entries(segs))$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){S[k]=b.dataset.v;save();syncUI()}});
 
 /* ---------- actions ---------- */
