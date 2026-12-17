@@ -2892,6 +2892,8 @@ let S={...D};let hadSaved=false;try{hadSaved=!!localStorage.getItem(KEY)}catch(e
 try{S={...D,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 let OBS=false;
 try{const p=new URLSearchParams(location.search).get('obs');if(p){S={...D,...JSON.parse(decodeURIComponent(escape(atob(p))))};OBS=true}}catch(e){}
+const VBS_LINK=(location.hash.match(/vbs=([a-z0-9]+)\.([A-Za-z0-9_-]+)/)||[]).slice(1);
+if(OBS&&VBS_LINK.length)try{const o=JSON.parse(localStorage.getItem('vb_sync_'+VBS_LINK[0])||'null');if(o&&o.s&&o.t>(S.obsT||0))S={...D,...o.s,keys:S.keys,tipTok:S.tipTok,obsT:o.t}}catch(e){}
 /* migrate older saved settings */
 if(S.engine&&!S.provSet){S.prov=S.engine==='browser'?'edge':S.engine==='gc'?'gc':'se';
   if(S.gcKey)S.keys={...D.keys,...S.keys,gc:S.gcKey};
@@ -2915,7 +2917,46 @@ if(S.dlOk==null)S.dlOk=hadSaved||OBS;if(OBS)S.dlOk=true;
 if(/-high$/.test(S.ven.ai||''))S.ven={...S.ven,ai:S.ven.ai.replace(/-high$/,'-medium')};
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
 const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
-const save=()=>{if(OBS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof obsStaleSync==='function')try{obsStaleSync()}catch(e){}};
+const save=()=>{if(OBS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof obsStaleSync==='function')try{obsStaleSync()}catch(e){}VBSync.changed()};
+/* One OBS link for good (itay's choice): the app sends settings changes to the OBS source through the free ntfy.sh relay,
+   end-to-end encrypted (AES-GCM) with a key that only lives in the link's #part, which browsers never send anywhere.
+   API keys and tip tokens are never sent: they only travel inside the link. The OBS source keeps the newest settings in its own storage. */
+const VBSync=(()=>{
+  const R='https://ntfy.sh/',enc=new TextEncoder(),dec=new TextDecoder();
+  const b64=u=>{let x='';for(const c of u)x+=String.fromCharCode(c);return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+  const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const z=async(u,on)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(on?new CompressionStream('deflate-raw'):new DecompressionStream('deflate-raw'))).arrayBuffer());
+  let keyP=null,id='',tm=0,last=0,tries=0;
+  const ok=()=>!!(window.crypto&&crypto.subtle&&window.fetch);
+  function use(i,k){id=i;keyP=crypto.subtle.importKey('raw',unb64(k),'AES-GCM',false,['encrypt','decrypt'])}
+  async function seal(o){const k=await keyP,cz=!!window.CompressionStream,iv=crypto.getRandomValues(new Uint8Array(12));let b=enc.encode(JSON.stringify(o));if(cz)b=await z(b,1);
+    return (cz?'z':'p')+b64(iv)+'.'+b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,b)))}
+  async function open(m){const k=await keyP,[a,b]=m.slice(1).split('.');let p=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(a)},k,unb64(b)));if(m[0]==='z')p=await z(p,0);return JSON.parse(dec.decode(p))}
+  const pack=()=>{const o={...S,vl:{}};for(const k of ['keys','tipTok','syncKey','obsSig','outSet','lang','tut','setupDone','setupVoice','setupObs'])delete o[k];return o};
+  async function send(o){if(!id||!ok())return;try{await fetch(R+'vbx'+id,{method:'POST',body:await seal(o)})}catch(e){}}
+  function ensure(){if(!ok())return '';if(!S.syncId){S.syncId=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');S.syncKey=b64(crypto.getRandomValues(new Uint8Array(16)))}
+    if(id!==S.syncId)use(S.syncId,S.syncKey);return '#vbs='+S.syncId+'.'+S.syncKey}
+  function changed(){if(OBS||!S.syncId||!canNet)return;clearTimeout(tm);tm=setTimeout(()=>{ensure();send({t:Date.now(),s:pack()})},1500)}
+  function cmd(c){if(OBS||!S.syncId||!canNet)return;ensure();send({t:Date.now(),cmd:c})}
+  async function got(m){let o;try{if(m.attachment&&m.attachment.url)m.message=await (await fetch(m.attachment.url)).text();o=await open(m.message)}catch(e){return}
+    if(!o||!(o.t>last))return;last=o.t;
+    if(o.cmd){if(Date.now()-o.t>15000)return;if(o.cmd==='skip')skip();else if(o.cmd==='clear'){Q=[];render()}else if(o.cmd==='pause')togglePause();return}
+    if(!o.s||o.t<=(S.obsT||0))return;
+    try{localStorage.setItem('vb_sync_'+id,JSON.stringify({t:o.t,s:o.s}))}catch(e){}
+    const old=S;S={...D,...o.s,keys:old.keys,tipTok:old.tipTok,obsT:o.t};
+    const hard=['kick','kickId','kickChan','twitch','tipProv','prov','azReg','vhe','ven','dlOk','myVoices'].some(k=>JSON.stringify(old[k])!==JSON.stringify(S[k]));
+    if(hard)return location.reload(); // new channel or voice: start fresh with the new settings
+    syncUI();render()}
+  function listen(){ // OBS side
+    if(!OBS||!VBS_LINK.length||!ok()||typeof WebSocket!=='function')return;use(VBS_LINK[0],VBS_LINK[1]);
+    last=S.obsT||0;
+    const go=()=>{const ws=new WebSocket(R.replace('https','wss')+'vbx'+id+'/ws?since=12h');
+      ws.onopen=()=>{tries=0};ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event==='message')got(m)}catch(x){}};
+      ws.onclose=()=>setTimeout(go,Math.min(60000,2000*2**tries++))};go()}
+  if(!OBS&&S.syncId)setTimeout(()=>{ensure();send({t:Date.now(),s:pack()})},4000); // refresh the relay's copy each time the app opens
+  return{ensure,changed,cmd,listen};
+})();
+setTimeout(()=>VBSync.listen(),0);
 
 let seBroken=false,Q=[],H=[],cur=null,paused=false,voices=[],seq=0,token=0,hideT=0,fallT=0,guardT=0,audio=null;
 const lastSaid={};
@@ -3922,7 +3963,7 @@ const VBGallery=(()=>{
 })();
 window.VBGallery=VBGallery;
 $('dlLight').onclick=()=>{S.dlOk=true;S.vhe={...S.vhe,ai:'he:shaul'};save();fillVoices();dlSync();aiState='idle';aiPreload()};
-$('playBtn').onclick=togglePause;$('skipBtn').onclick=skip;$('clearBtn').onclick=()=>{Q=[];render()};
+$('playBtn').onclick=()=>{togglePause();if(S.outAt==='obs')VBSync.cmd('pause')};$('skipBtn').onclick=()=>{skip();if(S.outAt==='obs')VBSync.cmd('skip')};$('clearBtn').onclick=()=>{Q=[];render();if(S.outAt==='obs')VBSync.cmd('clear')};
 const test=t=>{if(S.prov==='ai'&&!S.dlOk&&canNet&&!OBS){S.dlOk=true;save();dlSync();aiState='idle';aiPreload()}if(cur)skip();const was=paused;paused=false;add({name:'Voice test',text:t},true);paused=was;render()};
 $('testBtn').onclick=()=>{T.tested=true;test('Hey chat, this is how I sound.')};
 $('testHe').onclick=()=>{T.tested=true;test('היי צ\'אט, ככה אני נשמע. תודה שאתם פה!')};
@@ -3934,12 +3975,13 @@ $('queue').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.a==='rm')Q=Q.filter(x=>x.id!==id);if(b.dataset.a==='ok'){const it=Q.find(x=>x.id===id);if(it)it.ok=true}render();pump()});
 $('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=H.find(x=>x.id===+b.dataset.id);if(it)add({...it,sample:false},true)});
 /* the OBS link is a snapshot of the settings: remind the streamer to copy it again after changing things */
-const obsSig=()=>{const o={...S};for(const k of ['obsSig','outAt','outSet','vl','setupDone','setupVoice','setupObs','lang','tut'])delete o[k];let h=0;const j=JSON.stringify(o);for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return String(h)};
-function obsStaleSync(){const n=$('obsStale');if(!n||OBS)return;const st=!!(S.obsSig&&S.obsSig!==obsSig());n.hidden=!st;$('obsBtn').classList.toggle('nudge',st);$('obsBtn').title=st?'You changed settings since you copied the OBS link. Copy it again.':''}
+const secSig=()=>JSON.stringify([S.keys,S.tipTok]).length+':'+[...JSON.stringify([S.keys,S.tipTok])].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
+const obsSig=()=>{const o={...S};for(const k of ['obsSig','obsSec','outAt','outSet','syncId','syncKey','obsT','vl','setupDone','setupVoice','setupObs','lang','tut'])delete o[k];let h=0;const j=JSON.stringify(o);for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return String(h)};
+function obsStaleSync(){const n=$('obsStale');if(!n||OBS)return;const st=!!(S.obsSig&&(S.syncId?S.obsSec!==secSig():S.obsSig!==obsSig()));n.hidden=!st;$('obsBtn').classList.toggle('nudge',st);$('obsBtn').title=st?'You changed settings since you copied the OBS link. Copy it again.':''}
 $('obsBtn').onclick=()=>{
   if(!canNet){toast('Open the voicebox.html file in Chrome first. OBS needs that file, not this preview.');return}
-  const link=location.href.split(/[?#]/)[0]+'?obs='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({...S,vl:{}})))));
-  T.obs=true;S.obsSig=obsSig();if(S.outAt!=='obs'&&!S.outSet){S.outAt='obs';syncUI()}save();obsStaleSync();navigator.clipboard.writeText(link).then(()=>toast('OBS link copied. Paste it as the URL of a Browser source.'),()=>toast('Couldn’t copy. Allow clipboard access and try again.'));
+  const frag=VBSync.ensure();save();const link=location.href.split(/[?#]/)[0]+'?obs='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({...S,vl:{},obsT:Date.now()})))))+frag;
+  T.obs=true;S.obsSig=obsSig();S.obsSec=secSig();if(S.outAt!=='obs'&&!S.outSet){S.outAt='obs';syncUI()}save();obsStaleSync();navigator.clipboard.writeText(link).then(()=>toast(S.syncId?'OBS link copied. Paste it into OBS once: from now on your changes reach OBS by themselves.':'OBS link copied. Paste it as the URL of a Browser source.'),()=>toast('Couldn’t copy. Allow clipboard access and try again.'));
 };
 function overlay(on){
   document.body.classList.toggle('ov',on);
