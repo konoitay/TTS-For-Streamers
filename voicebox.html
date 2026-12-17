@@ -185,6 +185,8 @@ body.pv #ovBtn{display:none}
 @keyframes pvin{from{opacity:0;transform:scale(.97)}}
 .sndask{position:fixed;z-index:80;top:14px;left:50%;translate:-50% 0;background:var(--acc,#e5484d);color:#fff;border:0;border-radius:999px;padding:10px 20px;font-weight:700;font-size:15px;box-shadow:0 10px 30px #0008;animation:sndp 1.6s ease-in-out infinite}
 @keyframes sndp{50%{box-shadow:0 10px 30px #0008,0 0 0 8px #e5484d40}}
+.qlim{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--mut,#9aa3ad)}.qlim input{width:64px;padding:4px 6px;min-height:0;display:inline-block;margin:0 4px}
+.mutedrow{margin-top:6px}.chipx{min-height:0;padding:2px 8px;font-size:12px;border-radius:999px;margin:2px}
 .scrim{position:fixed;inset:0;background:#0009;opacity:0;pointer-events:none;transition:opacity .25s;z-index:30}
 .scrim.on{opacity:1;pointer-events:auto}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:31;transform:translateX(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:0 20px 30px}
@@ -592,7 +594,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 .q.sk .why{display:block;font-size:12px;color:#ff8a8d;margin-top:2px}.skn{font-size:11px;background:var(--line,#262a33);border-radius:8px;padding:1px 7px;margin-inline-start:6px}
 .obsb{position:absolute;z-index:5;top:20px;left:20px;max-width:min(560px,80%);background:rgba(12,14,19,.82);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 14px;color:#f3f4f6;font:500 15px/1.45 'Inter Tight',Rubik,system-ui,sans-serif}
 .obsb b{display:block;font-weight:700;margin-bottom:2px}.obsb .ok{color:#3dd68c}.obsb .err{color:#ff8a8d}.obsb .busy{color:#f5d90a}
-.obstale{display:block;margin-top:6px;color:#f5d90a;font-size:13px}
+.obstale[hidden]{display:none}.obstale{display:block;margin-top:6px;color:#f5d90a;font-size:13px}
 .lpanel{padding:12px 14px}.lpanel .outnote{margin:6px 2px 0;font-size:12.5px}.lpanel .readsw{margin:0}.lpanel .readsw+.readsw{margin-top:8px}
 .readsw{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--deep)}
 .readsw>span{font-weight:600;font-size:14px;white-space:nowrap;min-width:118px}.readsw .seg{flex:1}.readsw .seg button{min-height:40px;font-size:15px;font-weight:600}
@@ -660,7 +662,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
       <div class="readsw"><span>Chat on stream</span><div class="seg" id="cbSeg" role="group" aria-label="Show chat on stream"><button data-v="0">Off</button><button data-v="1">On</button></div><select id="qcbPos" aria-label="Chat box position"><option value="tr">Top right</option><option value="tl">Top left</option><option value="mr">Middle right</option><option value="ml">Middle left</option></select></div>
     </section>
     <section class="panel setup" id="setupP" hidden>
-      <h2>Quick setup <button class="link" id="setupHide">Hide</button></h2>
+      <h2>Quick setup <span><button class="link" style="margin-right:14px" id="recBtn" title="Sets who gets read, filters, look and reading language to what most Kick streamers use. Keeps your channel, voices and keys.">Use recommended settings</button> <button class="link" id="setupHide">Hide</button></span></h2>
       <ol class="steps">
         <li id="st1"><b>Connect your Kick chat</b><div class="row"><input id="qsKick" placeholder="your Kick channel name" autocomplete="off"><button class="pri" id="qsGo">Connect</button></div><button class="link" data-open="connect">Twitch or tips instead</button></li>
         <li id="st2"><b>Pick the voices below and press Hear</b></li>
@@ -671,7 +673,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
       <h2>Up next <span class="count" id="qCount">0</span></h2>
       <div class="ctrl">
         <button class="pri" id="playBtn">Pause</button>
-        <button id="skipBtn">Skip</button>
+        <button id="skipBtn" title="Shortcut: S">Skip</button>
         <button id="clearBtn">Clear</button>
       </div>
       <ul class="q" id="queue"></ul>
@@ -703,6 +705,8 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
         <button data-v="all"><b>Every message</b><span>For small chats</span></button>
       </div>
       <p class="note sp">Bits, Kicks and tips are always read. <button class="link" data-open="who">Fine-tune</button></p>
+      <div class="qlim"><label>Up to <input id="qMax" type="number" min="20" max="500" step="10"> letters</label><label>Each viewer waits <input id="qCool" type="number" min="0" max="600" step="5"> s</label></div>
+      <p class="note mutedrow" id="mutedRow" hidden></p>
       <label class="tog"><input type="checkbox" id="qFx"> Pop-ups on stream for subs, gifts and Kicks</label>
     </section>
   </div>
@@ -2684,6 +2688,7 @@ self.onmessage = async function (e) {
 <script>
 /* Hebrew interface text. Keys are the English text exactly as shown on screen. */
 window.VB_HE={
+"Up to":"עד","letters":"אותיות","Each viewer waits":"כל צופה מחכה","s":"שנ׳","Mute":"השתק","Never read this person again":"לא להקריא את האדם הזה יותר","Use recommended settings":"הגדרות מומלצות","Unmute":"בטל השתקה","Shortcut: S":"קיצור: S",
 "Click anywhere to turn on the sound":"לחצו בכל מקום כדי להפעיל את הסאונד","Resume":"המשך","These are sample messages.":"אלה הודעות לדוגמה.","Added. Press Resume to play the queue.":"נוסף. לחצו המשך כדי לנגן את התור.","Voice plays in":"הקול מושמע ב","This tab":"הלשונית הזו","This tab stays quiet for chat, so you never hear two voices. Hear and Say it still play here.":"הלשונית הזו שקטה לצ'אט, כדי שלא תשמעו שני קולות. השמע ו\"הקרא\" עדיין מושמעים כאן.",
 "Chat on stream":"צ'אט על המסך","Off":"כבוי","On":"פועל","Top right":"למעלה מימין","Minimal":"מינימלי","Just the text, small, in a corner of the screen. No box, no name tag.":"רק הטקסט, קטן, בפינה של המסך. בלי מסגרת ובלי שם.","Chat shows on stream. Copy the OBS link again so OBS gets it.":"הצ'אט מוצג על המסך. העתיקו שוב את קישור ה-OBS כדי ש-OBS יקבל את זה.",
 "Read chat in":"הקרא צ'אט ב",
@@ -3365,6 +3370,7 @@ function skipped(user,text,why){SK.unshift({user:String(user).slice(0,25),text:S
 function chat(src,user,roles,text,login,x){
   const lg=String(login||user||'').trim().toLowerCase();
   if(!(roles.includes('bot')||botList().includes(lg)))cbAdd(user,text,x);
+  if(lg&&(S.muted||[]).includes(lg)){skipped(user,text,'muted by you (unmute under Who gets read)');return}
   if(roles.includes('bot')||botList().includes(lg)){
     // bots (BotRix and friends) are never read, unless they relay a message with the chosen prefix
     const pre=String(S.botRelay||'').trim(),raw=String(text||'').normalize('NFKC').replace(INVIS,'').trim();
@@ -3391,7 +3397,7 @@ function chat(src,user,roles,text,login,x){
   // viewers can pick a voice: "!tts liat: hello" or "עומר: היי"
   let vo=null;const vm=S.viewerVoice&&S.prov==='ai'&&t.match(/^(.{2,30}?)\s*[:\uFF1A]\s*([\s\S]+)$/);
   if(vm){const v=voiceWords()[vm[1].trim().toLowerCase()];if(v){vo=v;t=vm[2]}}
-  add({name:user,text:t,src,chat:true,vo});
+  add({name:user,text:t,src,chat:true,vo,login:lg});
 }
 function event(kind,o){
   if(!S[kind+'On'])return;
@@ -3412,7 +3418,7 @@ function voiceWords(){
 /* ---------- queue ---------- */
 function add(o,front){
   const text=clean(o.text);if(!text)return;
-  const it={id:++seq,name:clean(String(o.name||'').slice(0,40)).slice(0,25)||'Someone',text,amt:o.amt||'',src:o.src||'Manual',chat:!!o.chat,live:!!(o.chat||o.live),ok:!(S.approve&&(o.chat||o.viewer)),sample:!!o.sample,announce:!!o.announce,vo:o.vo||null,he:o.vo&&o.vo.en?false:o.vo&&o.vo.he?true:S.readLang==='en'?S.autoHe&&isHe(text):true,rtl:isHe(text)};
+  const it={id:++seq,name:clean(String(o.name||'').slice(0,40)).slice(0,25)||'Someone',text,amt:o.amt||'',src:o.src||'Manual',login:o.login||'',chat:!!o.chat,live:!!(o.chat||o.live),ok:!(S.approve&&(o.chat||o.viewer)),sample:!!o.sample,announce:!!o.announce,vo:o.vo||null,he:o.vo&&o.vo.en?false:o.vo&&o.vo.he?true:S.readLang==='en'?S.autoHe&&isHe(text):true,rtl:isHe(text)};
   front?Q.unshift(it):Q.push(it);
   render();pump();
 }
@@ -3423,7 +3429,7 @@ function render(){
     <span class="acts">${isCur?'':(it.ok?'':`<button class="pri" data-a="ok" data-id="${it.id}">Approve</button>`)+`<button data-a="rm" data-id="${it.id}">Remove</button>`}</span>
     <span class="t">${esc(it.text)}</span></li>`;
   $('queue').innerHTML=(cur?row(cur,true):'')+Q.map(it=>row(it,false)).join('')||'<li class="empty">Nothing queued. Chat, tips and your own messages land here.</li>';
-  $('hist').innerHTML=H.map(it=>`<li><span class="m"><b>${esc(it.name)}</b> · ${esc(it.src)}</span><span class="acts"><button data-a="re" data-id="${it.id}">Replay</button></span><span class="t">${esc(it.text)}</span></li>`).join('')||'<li class="empty">Nothing yet.</li>';
+  $('hist').innerHTML=H.map(it=>`<li><span class="m"><b>${esc(it.name)}</b> · ${esc(it.src)}</span><span class="acts"><button data-a="re" data-id="${it.id}">Replay</button>${it.login&&!(S.muted||[]).includes(it.login)?`<button data-a="mute" data-id="${it.id}" title="Never read this person again">Mute</button>`:''}</span><span class="t">${esc(it.text)}</span></li>`).join('')||'<li class="empty">Nothing yet.</li>';
   $('playBtn').textContent=paused?'Resume':'Pause';$('playBtn').classList.toggle('pri',!paused);
   $('sampleNote').hidden=!Q.some(i=>i.sample);
 }
@@ -3737,6 +3743,7 @@ function syncUI(){
   $('rateV').textContent=(+S.rate).toFixed(2)+'×';$('pitchV').textContent=(+S.pitch).toFixed(2);$('volV').textContent=Math.round(S.vol*100)+'%';
   document.querySelectorAll('#rules .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[g.dataset.k])));
   $('outNote').hidden=S.outAt!=='obs';
+  if(document.activeElement!==$('qMax'))$('qMax').value=S.maxLen;if(document.activeElement!==$('qCool'))$('qCool').value=S.cool;
   document.querySelectorAll('#cbSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.chatBox?'1':'0')));$('qcbPos').value=S.cbPos;$('qcbPos').disabled=!S.chatBox;
   for(const [id,k] of Object.entries(segs))document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]));
   const st=$('stage');st.className='stage th-'+S.theme+' en-'+S.enter+' pos-'+S.pos+(S.bg!=='scene'?' '+S.bg:'')+(cur?' speaking':'')+(S.viz!=='none'?' vz-on':'')+(S.showAv?'':' no-av')+(S.showSrc?'':' no-src')+(S.showCard?'':' no-card')+(S.txtStrong?' txt-strong':'');cbSync();
@@ -3857,6 +3864,9 @@ $('fxTests').addEventListener('click',e=>{const b=e.target.closest('button[data-
     tip:['tips',{name:'Kettle',text:'For the new keyboard',value:5,amt:'$5.00',announce:'Kettle tipped $5.00',src:'Tip',fx:'tip'}]}[k];
   const was=paused;paused=false;const on=S[D2[0]+'On'];S[D2[0]+'On']=true;const mn=S[D2[0]+'Min'];S[D2[0]+'Min']=0;event(D2[0],D2[1]);S[D2[0]+'On']=on;S[D2[0]+'Min']=mn;paused=was;render()});
 $('rules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[b.parentElement.dataset.k]=b.dataset.v;save();syncUI()});
+[['qMax','maxLen'],['qCool','cool']].forEach(([q,k])=>$(q).addEventListener('change',()=>{const v=parseFloat($(q).value);if(!isNaN(v)){S[k]=Math.max(+$(q).min,Math.min(+$(q).max,v));save();syncUI()}}));
+$('recBtn').addEventListener('click',()=>{const keep=['kick','kickId','kickChan','twitch','keys','tipProv','tipTok','vhe','ven','prov','dlOk','myVoices','lang','syncId','syncKey','obsSig','obsSec','outAt','outSet','muted','vol','rate','tut','setupDone','setupVoice','setupObs'];
+  const k={};for(const x of Object.keys(S))if(keep.includes(x)||/V$|Set$/.test(x))k[x]=S[x];S={...D,...k,cool:30,maxLen:200};save();syncUI();render();toast('Recommended settings on: mods and chosen people with !tts, Kicks and subs read, 30 s per viewer, minimal text top right, Hebrew.')});
 $('outSeg').addEventListener('click',()=>{S.outSet=1;save()});
 $('cbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.chatBox=b.dataset.v==='1';save();syncUI();if(S.chatBox)toast('Chat shows on stream. Copy the OBS link again so OBS gets it.')}});
 $('qcbPos').addEventListener('change',()=>{S.cbPos=$('qcbPos').value;save();syncUI()});
@@ -3963,6 +3973,7 @@ const VBGallery=(()=>{
 })();
 window.VBGallery=VBGallery;
 $('dlLight').onclick=()=>{S.dlOk=true;S.vhe={...S.vhe,ai:'he:shaul'};save();fillVoices();dlSync();aiState='idle';aiPreload()};
+addEventListener('keydown',e=>{if(OBS||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName))return;const k=e.key.toLowerCase();if(k==='s')$('skipBtn').click();else if(k==='p')$('playBtn').click()});
 $('playBtn').onclick=()=>{togglePause();if(S.outAt==='obs')VBSync.cmd('pause')};$('skipBtn').onclick=()=>{skip();if(S.outAt==='obs')VBSync.cmd('skip')};$('clearBtn').onclick=()=>{Q=[];render();if(S.outAt==='obs')VBSync.cmd('clear')};
 const test=t=>{if(S.prov==='ai'&&!S.dlOk&&canNet&&!OBS){S.dlOk=true;save();dlSync();aiState='idle';aiPreload()}if(cur)skip();const was=paused;paused=false;add({name:'Voice test',text:t},true);paused=was;render()};
 $('testBtn').onclick=()=>{T.tested=true;test('Hey chat, this is how I sound.')};
@@ -3973,7 +3984,12 @@ $('kkBtn').onclick=async()=>{$('kkBtn').classList.remove('nudge');if(conns.kk){c
 $('tpBtn').onclick=()=>{if(conns.tp){conns.tp.close();conns.tp=null}else conns.tp=tips();btnTxt()};
 $('queue').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=+b.dataset.id;
   if(b.dataset.a==='rm')Q=Q.filter(x=>x.id!==id);if(b.dataset.a==='ok'){const it=Q.find(x=>x.id===id);if(it)it.ok=true}render();pump()});
-$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=H.find(x=>x.id===+b.dataset.id);if(it)add({...it,sample:false},true)});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=H.find(x=>x.id===+b.dataset.id);if(!it)return;
+  if(b.dataset.a==='mute'){S.muted=[...new Set([...(S.muted||[]),it.login])];save();render();mutedSync();toast(it.name+' won’t be read anymore.');return}
+  add({...it,sample:false},true)});
+function mutedSync(){const r=$('mutedRow');if(!r)return;const L=S.muted||[];r.hidden=!L.length;r.innerHTML=L.length?'Muted: '+L.map(u=>`<button class="chipx" data-u="${esc(u)}" title="Unmute">${esc(u)} ✕</button>`).join(' '):''}
+$('mutedRow').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b)return;S.muted=(S.muted||[]).filter(u=>u!==b.dataset.u);save();mutedSync();render()});
+mutedSync();
 /* the OBS link is a snapshot of the settings: remind the streamer to copy it again after changing things */
 const secSig=()=>JSON.stringify([S.keys,S.tipTok]).length+':'+[...JSON.stringify([S.keys,S.tipTok])].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,0);
 const obsSig=()=>{const o={...S};for(const k of ['obsSig','obsSec','outAt','outSet','syncId','syncKey','obsT','vl','setupDone','setupVoice','setupObs','lang','tut'])delete o[k];let h=0;const j=JSON.stringify(o);for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return String(h)};
