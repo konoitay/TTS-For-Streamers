@@ -571,6 +571,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 .cbox .cm.out{opacity:0;transform:translateY(-6px)}
 @keyframes cbin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.cbox .cm{animation:none;transition:none}}
+.q.sk .why{display:block;font-size:12px;color:#ff8a8d;margin-top:2px}.skn{font-size:11px;background:var(--line,#262a33);border-radius:8px;padding:1px 7px;margin-inline-start:6px}
 </style>
 </head>
 <body>
@@ -643,6 +644,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
       <ul class="q" id="queue"></ul>
       <p class="note" id="sampleNote" hidden>These are sample messages. Press Start to hear them.</p>
       <details><summary>Recently read</summary><ul class="q" id="hist"></ul></details>
+      <details><summary>Skipped <span class="skn" id="skN">0</span></summary><p class="note" style="margin:6px 0">Messages that tried to use the voice but weren't read, and why.</p><ul class="q sk" id="skList"></ul></details>
     </section>
 
     <section class="panel vpanel">
@@ -2647,6 +2649,7 @@ self.onmessage = async function (e) {
 <script>
 /* Hebrew interface text. Keys are the English text exactly as shown on screen. */
 window.VB_HE={
+"Skipped":"דולגו","Messages that tried to use the voice but weren't read, and why.":"הודעות שניסו להשתמש בקול ולא הוקראו, ולמה.",
 "More overlay options":"עוד אפשרויות שכבה","Show the message card on stream (off = voice only)":"הצג את כרטיס ההודעה בסטרים (כבוי = רק קול)","Extra-strong text shadow (easier to read over bright games)":"צל טקסט חזק במיוחד (קל יותר לקרוא על משחקים בהירים)","Chat box on stream":"תיבת צ'אט בסטרים","Shows your live chat on stream, like a chat overlay, so you don't need a separate chat widget. Bots are left out.":"מציג את הצ'אט החי שלך בסטרים, כמו שכבת צ'אט, כך שלא צריך ווידג'ט צ'אט נפרד. בוטים לא מוצגים.","Show chat on stream":"הצג צ'אט בסטרים","Chat box position":"מיקום תיבת הצ'אט","Top right":"למעלה מימין","Middle right":"באמצע מימין","Middle left":"באמצע משמאל","Messages shown":"הודעות מוצגות","Fade out after (sec, 0 = never)":"נעלם אחרי (שניות, 0 = אף פעם)","Chat text size":"גודל טקסט הצ'אט","Skip the same message from the same person within 2 minutes":"דלג על אותה הודעה מאותו אדם תוך 2 דקות","Skip messages that are only emoji":"דלג על הודעות שהן רק אימוג'י",
 "Hear the voices first (no download)":"שמע את הקולות קודם (בלי הורדה)","Listen before you download":"תקשיב לפני שאתה מוריד","Press play to hear each Hebrew voice. Nothing downloads until you press Download.":"לחץ על נגן כדי לשמוע כל קול בעברית. שום דבר לא יורד עד שתלחץ על הורד.","What gets downloaded, and is it safe?":"מה יורד, וזה בטוח?","Open-source voice models (Pocket TTS by Kyutai, Hebrew version by thewh1teagle, and Piper), from Hugging Face, the main public library for AI models.":"מודלים פתוחים של קול (Pocket TTS של Kyutai, גרסה עברית של thewh1teagle, ו-Piper), מ-Hugging Face, הספרייה הציבורית הגדולה למודלים של AI.","Nothing gets installed: no program, no admin rights. The files are kept in this browser’s storage, like a very big web page.":"שום דבר לא מותקן: אין תוכנה ואין הרשאות מנהל. הקבצים נשמרים באחסון של הדפדפן, כמו דף אינטרנט גדול מאוד.","The voices run on your own computer, so chat is never sent anywhere to be read out. No account, no key, no payment.":"הקולות רצים על המחשב שלך, כך שהצ'אט לא נשלח לשום מקום כדי שיקריאו אותו. בלי חשבון, בלי מפתח, בלי תשלום.","It happens once. To remove it, clear this site’s data in your browser settings.":"זה קורה פעם אחת. כדי למחוק, נקה את נתוני האתר בהגדרות הדפדפן.","Not now":"לא עכשיו","AI voice":"קול AI","Real voice":"קול אמיתי","Choose":"בחר","Chosen":"נבחר","Sample soon":"דוגמה בקרוב","Close":"סגור","Israeli streamers":"סטרימרים ישראלים","Israeli man":"גבר ישראלי","Israeli woman":"אישה ישראלית","Israeli streamer":"סטרימר ישראלי","man (fast, small download)":"גבר (מהיר, הורדה קטנה)","woman (fast, small download)":"אישה (מהירה, הורדה קטנה)","Make voice samples":"צור דוגמאות קול","Voice previews for new streamers":"דוגמאות קול לסטרימרים חדשים","Make voice samples for the preview":"צור דוגמאות קול לתצוגה המקדימה","Open the preview":"פתח את התצוגה המקדימה",
 "English":"English","How to use":"איך משתמשים","Settings":"הגדרות","Copy OBS link":"העתק קישור ל-OBS",
@@ -3224,9 +3227,11 @@ function chatDecision(user,roles,text){
   let best='off';for(const x of all)if(rank[S[x]]>rank[best])best=S[x];
   const c=S.cmd.trim().toLowerCase(),lt=text.toLowerCase();
   const hasCmd=!!c&&(lt===c||lt.startsWith(c+' '));
-  if(best==='off'||best==='cmd'&&!hasCmd)return null;
+  chatDecision.why=null;const r0=(w)=>{chatDecision.why=hasCmd?w:null;return null};
+  if(best==='off')return r0('not allowed: Who gets read is off for them');
+  if(best==='cmd'&&!hasCmd)return null;
   if(!hasCmd&&S.skipCmds&&/^[!\/]/.test(text))return null; // another bot's command, like !points or !discord
-  if(S.cool>0&&!r.includes('broadcaster')){const k=user,n=Date.now();if(lastSaid[k]&&n-lastSaid[k]<S.cool*1000)return null;lastSaid[k]=n}
+  if(S.cool>0&&!r.includes('broadcaster')&&!r.includes('mod')){const k=user,n=Date.now();if(lastSaid[k]&&n-lastSaid[k]<S.cool*1000){chatDecision.why='cooldown: they spoke '+Math.round((n-lastSaid[k])/1000)+' s ago (cooldown is '+S.cool+' s, Who gets read tab)';return null}lastSaid[k]=n}
   return hasCmd?text.slice(c.length).trim():text;
 }
 window.VBRules={chat:(...a)=>chat(...a),queue:()=>Q.map(i=>({name:i.name,text:i.text,vo:i.vo})),paused:()=>paused,chatDecision:(...a)=>chatDecision(...a),clean:t=>clean(t),set:o=>Object.assign(S,o)};
@@ -3240,7 +3245,11 @@ function cbAdd(user,text){
   b.appendChild(d);while(b.children.length>Math.max(1,+S.cbN||6))b.firstChild.remove();
   if(+S.cbFade>0)setTimeout(()=>{d.classList.add('out');setTimeout(()=>d.remove(),700)},S.cbFade*1000);
 }
-const lastMsg={};
+const lastMsg={},SK=[];
+/* skipped messages, with the reason, so nothing feels like a secret cooldown */
+function skipped(user,text,why){SK.unshift({user:String(user).slice(0,25),text:String(text).slice(0,80),why,at:new Date()});SK.length=Math.min(SK.length,30);
+  const l=$('skList');if(!l)return;$('skN').textContent=SK.length;
+  l.innerHTML=SK.map(x=>`<li><span class="m"><b>${esc(x.user)}</b> · ${x.at.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span class="t">${esc(x.text)}</span><span class="why">${esc(x.why)}</span></li>`).join('')}
 function chat(src,user,roles,text,login){
   const lg=String(login||user||'').trim().toLowerCase();
   if(!(roles.includes('bot')||botList().includes(lg)))cbAdd(user,text);
@@ -3261,10 +3270,12 @@ function chat(src,user,roles,text,login){
       if(mc==='!ttsclear'){Q=Q.filter(i=>!i.chat);if(cur&&cur.chat)skip();render();return}
     }
   }
-  let t=chatDecision(login||user,roles,text);if(!t)return;
-  if(S.skipEmoji&&!/[\p{L}\p{N}]/u.test(t))return; // only emoji
-  if(S.noRepeat){const k=lg+'|'+t.toLowerCase().replace(/\s+/g,' ').trim(),n=Date.now();if(lastMsg[k]&&n-lastMsg[k]<120000)return;lastMsg[k]=n}
-  if(Q.filter(i=>i.chat).length>=25)return; // raid or spam wave: don't let chat bury everything
+  let t=chatDecision(login||user,roles,text);if(!t){if(chatDecision.why)skipped(user,text,chatDecision.why);return}
+  if(S.skipEmoji&&!/[\p{L}\p{N}]/u.test(t))return skipped(user,t,'only emoji (turn off in Who gets read)');
+  const boss=roles.includes('broadcaster')||roles.includes('mod');
+  if(S.noRepeat&&!boss){const k=lg+'|'+t.toLowerCase().replace(/\s+/g,' ').trim(),n=Date.now();if(lastMsg[k]&&n-lastMsg[k]<120000)return skipped(user,t,'same message again within 2 minutes (turn off in Who gets read)');lastMsg[k]=n}
+  if(!clean(t))return skipped(user,t,'blocked word');
+  if(Q.filter(i=>i.chat).length>=25)return skipped(user,t,'queue full (25 chat messages waiting)'); // raid or spam wave
   // viewers can pick a voice: "!tts liat: hello" or "עומר: היי"
   let vo=null;const vm=S.viewerVoice&&S.prov==='ai'&&t.match(/^(.{2,30}?)\s*[:\uFF1A]\s*([\s\S]+)$/);
   if(vm){const v=voiceWords()[vm[1].trim().toLowerCase()];if(v){vo=v;t=vm[2]}}
