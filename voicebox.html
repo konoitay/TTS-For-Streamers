@@ -3716,7 +3716,7 @@ const VBGallery=(()=>{
       const u8=new Uint8Array(await new Blob(parts).arrayBuffer());let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode(...u8.subarray(i,i+8192));out[id]=btoa(s)}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='voice-samples.json';a.textContent='Save voice-samples.json';
     $('galMk').textContent='Done. ';$('galMk').append(a);SM=out;draw()}
-  if(/makesamples/.test(location.hash)&&!OBS){const b=document.createElement('button');b.textContent='Make voice samples';b.onclick=()=>{b.disabled=true;$('galMk').hidden=false;make().catch(e=>{$('galMk').textContent='Couldn’t make samples: '+(e&&e.message||e)});};$('galGo').before(b)}
+  if(/makesamples/.test(location.hash)&&!OBS){const b=document.createElement('button');b.textContent='Make voice samples';b.onclick=()=>{b.disabled=true;$('galMk').hidden=false;make().catch(e=>{$('galMk').textContent='Couldn’t make samples: '+(e&&e.message||e)});};$('galGo').before(b);setTimeout(open,1500)}
   return{open,close};
 })();
 window.VBGallery=VBGallery;
