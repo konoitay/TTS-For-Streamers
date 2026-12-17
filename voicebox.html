@@ -572,6 +572,9 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 @keyframes cbin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.cbox .cm{animation:none;transition:none}}
 .q.sk .why{display:block;font-size:12px;color:#ff8a8d;margin-top:2px}.skn{font-size:11px;background:var(--line,#262a33);border-radius:8px;padding:1px 7px;margin-inline-start:6px}
+.obsb{position:absolute;z-index:5;top:20px;left:20px;max-width:min(560px,80%);background:rgba(12,14,19,.82);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 14px;color:#f3f4f6;font:500 15px/1.45 'Inter Tight',Rubik,system-ui,sans-serif}
+.obsb b{display:block;font-weight:700;margin-bottom:2px}.obsb .ok{color:#3dd68c}.obsb .err{color:#ff8a8d}.obsb .busy{color:#f5d90a}
+.obstale{display:block;margin-top:6px;color:#f5d90a;font-size:13px}
 </style>
 </head>
 <body>
@@ -599,6 +602,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
       <div class="idle" id="idle"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="idleTxt">Waiting for messages</span></div>
       <button class="ovb" id="ovBtn" title="Full screen preview">Full screen</button>
       <div class="cbox" id="cbox" hidden></div>
+      <div class="obsb" id="obsBadge" hidden></div>
       <div class="tcard" id="card">
         <div class="mono" id="mono"><span>?</span><i></i></div>
         <div class="who"><b id="cName">Name</b><span class="amt" id="cAmt" hidden></span><span class="src" id="cSrc"></span></div>
@@ -631,7 +635,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
       <ol class="steps">
         <li id="st1"><b>Connect your Kick chat</b><div class="row"><input id="qsKick" placeholder="your Kick channel name" autocomplete="off"><button class="pri" id="qsGo">Connect</button></div><button class="link" data-open="connect">Twitch or tips instead</button></li>
         <li id="st2"><b>Pick the voices below and press Hear</b></li>
-        <li id="st3"><b>Add it to OBS</b><div class="row"><button id="qsObs">Copy OBS link</button></div><span class="note">In OBS: Sources, +, Browser, paste the link, size 1920 × 1080. Keep the link private: it holds your settings.</span></li>
+        <li id="st3"><b>Add it to OBS</b><div class="row"><button id="qsObs">Copy OBS link</button></div><span class="obstale" id="obsStale" hidden>You changed settings since you copied the OBS link. Copy it again and paste the new link into your OBS Browser source.</span><span class="note">In OBS: Sources, +, Browser, paste the link, size 1920 × 1080. Keep the link private: it holds your settings.</span></li>
       </ol>
     </section>
     <section class="panel qpanel">
@@ -2875,7 +2879,7 @@ if(S.dlOk==null)S.dlOk=hadSaved||OBS;if(OBS)S.dlOk=true;
 if(/-high$/.test(S.ven.ai||''))S.ven={...S.ven,ai:S.ven.ai.replace(/-high$/,'-medium')};
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
 const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
-const save=()=>{if(OBS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{if(OBS)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof obsStaleSync==='function')try{obsStaleSync()}catch(e){}};
 
 let seBroken=false,Q=[],H=[],cur=null,paused=!OBS,voices=[],seq=0,token=0,hideT=0,fallT=0,guardT=0,audio=null;
 const lastSaid={};
@@ -3090,7 +3094,7 @@ function aiSegs(text,he,name,ov){
 let aiState='idle',aiLast='',aiWho='',vReadyTxt='';
 const vName=v=>v.label.replace(/^(English|Hebrew) voice /,'');
 /* the Voice box on the main screen: which voice is chosen, is it loaded, who is speaking right now */
-function vStat(st,txt,pct){const e=$('vStat');if(!e)return;e.dataset.st=st;$('vTxt').textContent=txt;$('vBar').style.width=(pct==null?(st==='busy'?8:100):pct)+'%';if(st==='ready')vReadyTxt=txt}
+function vStat(st,txt,pct){if(OBS)try{obsNote('v',st,txt)}catch(e){}const e=$('vStat');if(!e)return;e.dataset.st=st;$('vTxt').textContent=txt;$('vBar').style.width=(pct==null?(st==='busy'?8:100):pct)+'%';if(st==='ready')vReadyTxt=txt}
 const aiProg=m=>{aiLast=m.label;const b=$('aiBar'),nt=$('aiNote');if(!b)return;$('aiBox').classList.remove('ready');
   const p=m.total?Math.round(m.got/m.total*100):0;b.style.width=(m.total?p:50)+'%';
   const nm=m.label.replace(/^(English|Hebrew) voice /,'');
@@ -3442,7 +3446,20 @@ function togglePause(){
 }
 
 /* ---------- sockets with auto-reconnect ---------- */
-function chip(id,state,txt){const c=$(id);c.className='chip '+state;c.lastChild.textContent=' '+txt}
+function chip(id,state,txt){const c=$(id);c.className='chip '+state;c.lastChild.textContent=' '+txt;if(OBS&&(id==='chipKk'||id==='chipTw'))obsNote(id==='chipKk'?'kk':'tw',state,txt)}
+/* in OBS: a small status note for the first seconds, so the streamer can see the source is working (it hides itself once all is fine) */
+const OBN={kk:null,tw:null,v:null,warn:''};let obT=0;
+function obsNote(k,st,txt){
+  if(!OBS)return;if(k)OBN[k]={st,txt};const b=$('obsBadge');if(!b)return;
+  const cls=s=>s==='on'||s==='ready'||s==='speaking'?'ok':s==='err'?'err':'busy';
+  const rows=[];if(OBN.warn)rows.push(`<span class="err">${esc(OBN.warn)}</span>`);
+  if(OBN.kk)rows.push(`<span class="${cls(OBN.kk.st)}">Kick: ${esc(OBN.kk.txt)}</span>`);
+  if(OBN.tw)rows.push(`<span class="${cls(OBN.tw.st)}">Twitch: ${esc(OBN.tw.txt)}</span>`);
+  if(OBN.v)rows.push(`<span class="${cls(OBN.v.st)}">Voice: ${esc(OBN.v.txt)}</span>`);
+  b.innerHTML='<b>Voicebox</b>'+rows.join('<br>');b.hidden=false;clearTimeout(obT);
+  const good=!OBN.warn&&[OBN.kk,OBN.tw].filter(Boolean).every(x=>x.st==='on')&&(!OBN.v||cls(OBN.v.st)==='ok');
+  obT=setTimeout(()=>{b.hidden=true},good?8000:60000);
+}
 function sock(name,chipId,url,h){
   let ws=null,stop=false,tries=0,pingT=0,opened=false;
   const setPing=t=>{clearInterval(pingT);pingT=t};
@@ -3837,10 +3854,13 @@ $('tpBtn').onclick=()=>{if(conns.tp){conns.tp.close();conns.tp=null}else conns.t
 $('queue').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=+b.dataset.id;
   if(b.dataset.a==='rm')Q=Q.filter(x=>x.id!==id);if(b.dataset.a==='ok'){const it=Q.find(x=>x.id===id);if(it)it.ok=true}render();pump()});
 $('hist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const it=H.find(x=>x.id===+b.dataset.id);if(it)add({...it,sample:false},true)});
+/* the OBS link is a snapshot of the settings: remind the streamer to copy it again after changing things */
+const obsSig=()=>{const o={...S};for(const k of ['obsSig','vl','setupDone','setupVoice','setupObs','lang','tut'])delete o[k];let h=0;const j=JSON.stringify(o);for(let i=0;i<j.length;i++)h=(h*31+j.charCodeAt(i))|0;return String(h)};
+function obsStaleSync(){const n=$('obsStale');if(!n||OBS)return;const st=!!(S.obsSig&&S.obsSig!==obsSig());n.hidden=!st;$('obsBtn').classList.toggle('nudge',st);$('obsBtn').title=st?'You changed settings since you copied the OBS link. Copy it again.':''}
 $('obsBtn').onclick=()=>{
   if(!canNet){toast('Open the voicebox.html file in Chrome first. OBS needs that file, not this preview.');return}
   const link=location.href.split(/[?#]/)[0]+'?obs='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({...S,vl:{}})))));
-  T.obs=true;navigator.clipboard.writeText(link).then(()=>toast('OBS link copied. Paste it as the URL of a Browser source.'),()=>toast('Couldn’t copy. Allow clipboard access and try again.'));
+  T.obs=true;S.obsSig=obsSig();save();obsStaleSync();navigator.clipboard.writeText(link).then(()=>toast('OBS link copied. Paste it as the URL of a Browser source.'),()=>toast('Couldn’t copy. Allow clipboard access and try again.'));
 };
 function overlay(on){
   document.body.classList.toggle('ov',on);
@@ -3968,6 +3988,8 @@ if(!S.dlOk&&!OBS&&canNet)(async()=>{try{
   const n=c?0:await new Promise(r=>{try{const q=indexedDB.open('voicebox-models',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');
     q.onsuccess=()=>{try{const t=q.result.transaction('f').objectStore('f').count();t.onsuccess=()=>{q.result.close();r(t.result)};t.onerror=()=>r(0)}catch(e){r(0)}};q.onerror=()=>r(0)}catch(e){r(0)}});
   if(c||n>0){S.dlOk=true;save();dlSync();aiState='idle';aiPreload(true)}}catch(e){}})();
+obsStaleSync();
+if(OBS&&!(S.kick||'').trim()&&!(S.twitch||'').trim()){OBN.warn='This OBS link has no Kick channel in it. In the Voicebox app, connect Kick first, then press Copy OBS link again and paste the new link here.';obsNote()}
 if(OBS){document.body.classList.add('obs');document.documentElement.style.cssText='color-scheme:normal;background:transparent';overlay(true)}
 if(canNet&&S.autoConn){if(S.twitch)conns.tw=twitch();if(S.tipProv!=='none'&&S.tipTok)conns.tp=tips();if(S.kick)kick().then(c=>{conns.kk=c;btnTxt()})}
 btnTxt();
