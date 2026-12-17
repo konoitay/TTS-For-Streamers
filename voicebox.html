@@ -611,7 +611,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
 .obstale[hidden]{display:none}.obstale{display:block;margin-top:6px;color:#f5d90a;font-size:13px}
 .lpanel{padding:12px 14px}.lpanel .outnote{margin:6px 2px 0;font-size:12.5px}.lpanel .readsw{margin:0}.lpanel .readsw+.readsw{margin-top:8px}
 .readsw{display:flex;align-items:center;gap:12px;margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--deep)}
-.readsw>span{font-weight:600;font-size:14px;white-space:nowrap;min-width:118px}.readsw .seg{flex:1}.readsw .seg button{min-height:40px;font-size:15px;font-weight:600}
+.readsw>span{font-weight:600;font-size:14px;white-space:nowrap;min-width:146px}.readsw .seg{flex:1}.readsw .seg button{min-height:40px;font-size:15px;font-weight:600}
 .readsw{flex-wrap:wrap}.readsw .seg{flex:1 1 150px;min-width:150px}.readsw select{width:auto;flex:1 1 120px}
 .readsw .seg button.on{background:var(--accent,#e5484d);color:#fff}
 </style>
@@ -686,6 +686,7 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
       <div class="readsw"><span>Read chat in</span><div class="seg" id="readSeg" role="group" aria-label="Reading language"><button data-v="he">עברית</button><button data-v="en">English</button></div></div>
       <div class="readsw"><span>Voice plays in</span><div class="seg" id="outSeg" role="group" aria-label="Where the voice plays"><button data-v="obs">OBS</button><button data-v="tab">This tab</button></div></div>
       <p class="note outnote" id="outNote" hidden>This tab stays quiet for chat, so you never hear two voices. Hear and Say it still play here.</p>
+      <div class="readsw"><span title="Pop-ups on stream for subs, gifts and Kicks">Sub &amp; Kick pop-ups</span><div class="seg" id="fxSeg" role="group" aria-label="Pop-ups on stream for subs, gifts and Kicks"><button data-v="0">Off</button><button data-v="1">On</button></div></div>
       <div class="readsw"><span>Chat on stream</span><div class="seg" id="cbSeg" role="group" aria-label="Show chat on stream"><button data-v="0">Off</button><button data-v="1">On</button></div><select id="qcbPos" aria-label="Chat box position"><option value="tr">Top right</option><option value="tl">Top left</option><option value="mr">Middle right</option><option value="ml">Middle left</option></select></div>
     </section>
     <section class="panel setup" id="setupP" hidden>
@@ -734,7 +735,6 @@ body.obs .cbox.p-tr,body.obs .cbox.p-tl{top:24px}
       <p class="note sp">Bits, Kicks and tips are always read. <button class="link" data-open="who">Fine-tune</button></p>
       <div class="qlim"><label>Up to <input id="qMax" type="number" min="20" max="500" step="10"> letters</label><label>Each viewer waits <input id="qCool" type="number" min="0" max="600" step="5"> s</label></div>
       <p class="note mutedrow" id="mutedRow" hidden></p>
-      <label class="tog"><input type="checkbox" id="qFx"> Pop-ups on stream for subs, gifts and Kicks</label>
     </section>
   </div>
 </main>
@@ -2715,6 +2715,7 @@ self.onmessage = async function (e) {
 <script>
 /* Hebrew interface text. Keys are the English text exactly as shown on screen. */
 window.VB_HE={
+"Sub & Kick pop-ups":"התראות סאבים וקיקים",
 "Move":"הזזה","Drag the message or the chat box to place it.":"גררו את ההודעה או את תיבת הצ'אט כדי למקם אותן.","Reset":"איפוס","Done":"סיום","Drag the message and the chat box to where you want them on stream":"גררו את ההודעה ואת תיבת הצ'אט למקום שתרצו בשידור",
 "Add Voicebox to OBS":"הוספת Voicebox ל-OBS","Link copied. Now in OBS:":"הקישור הועתק. עכשיו ב-OBS:","Close":"סגור","In OBS, under":"ב-OBS, תחת","Sources":"מקורות (Sources)",", press":", לחצו","and pick":"ובחרו","Browser":"דפדפן (Browser)",". Name it Voicebox and press OK.":". תנו לו שם Voicebox ולחצו OK.","In":"בשדה",", paste the link (Ctrl+V).":", הדביקו את הקישור (Ctrl+V).","Set":"הגדירו","Width 1920":"רוחב 1920","and":"ו","Height 1080":"גובה 1080","Leave everything else as it is and press":"את כל השאר השאירו כמו שהוא ולחצו","Optional: tick":"לא חובה: סמנו","Control audio via OBS":"Control audio via OBS","to get a volume slider for the voice in the OBS mixer.":"כדי לקבל פס עוצמה לקול במיקסר של OBS.","You only do this once. Changes you make here reach OBS by themselves. Keep the link private and never show it on stream.":"עושים את זה פעם אחת. שינויים שתעשו כאן יגיעו ל-OBS לבד. שמרו את הקישור לעצמכם ואל תראו אותו בשידור.",
 "Up to":"עד","letters":"אותיות","Each viewer waits":"כל צופה מחכה","s":"שנ׳","Mute":"השתק","Never read this person again":"לא להקריא את האדם הזה יותר","Use recommended settings":"הגדרות מומלצות","Unmute":"בטל השתקה","Shortcut: S":"קיצור: S",
@@ -2951,7 +2952,7 @@ if(S.dlOk==null)S.dlOk=hadSaved||OBS;if(OBS)S.dlOk=true;
 if(/-high$/.test(S.ven.ai||''))S.ven={...S.ven,ai:S.ven.ai.replace(/-high$/,'-medium')};
 if(S.style&&!S.themeSet){S.theme=S.style==='solid'?'paper':S.style==='minimal'?'caption':'studio';S.themeSet=1}
 const canNet=location.protocol==='file:'||OBS||/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.hostname);
-const VB_BUILD='2026-12-17 11:20';try{document.getElementById('vbBuild').textContent='version '+VB_BUILD}catch(e){}
+const VB_BUILD='2026-12-17 11:25';try{document.getElementById('vbBuild').textContent='version '+VB_BUILD}catch(e){}
 /* Never stuck on an old copy (browsers and OBS keep pages for a while): check version.json, and when a newer one is out,
    reload with a fresh address as soon as nothing is being read. Works in the tab and in the OBS source. */
 (function(){if(!/^https:$/.test(location.protocol)||!/github\.io$/.test(location.hostname))return;let want=null;
@@ -3781,6 +3782,7 @@ function syncUI(){
   document.querySelectorAll('#rules .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[g.dataset.k])));
   $('outNote').hidden=S.outAt!=='obs';
   if(document.activeElement!==$('qMax'))$('qMax').value=S.maxLen;if(document.activeElement!==$('qCool'))$('qCool').value=S.cool;
+  document.querySelectorAll('#fxSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.fxAlerts?'1':'0')));
   document.querySelectorAll('#cbSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.chatBox?'1':'0')));$('qcbPos').value=S.cbPos;$('qcbPos').disabled=!S.chatBox;
   for(const [id,k] of Object.entries(segs))document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[k]));
   const st=$('stage');st.className='stage th-'+S.theme+' en-'+S.enter+' pos-'+S.pos+(S.bg!=='scene'?' '+S.bg:'')+(cur?' speaking':'')+(S.viz!=='none'?' vz-on':'')+(S.showAv?'':' no-av')+(S.showSrc?'':' no-src')+(S.showCard?'':' no-card')+(S.txtStrong?' txt-strong':'')+(S.cardXY?' free-card':'');if(S.cardXY){st.style.setProperty('--cx',S.cardXY.x+'%');st.style.setProperty('--cy',S.cardXY.y+'%')}cbSync();
@@ -3961,7 +3963,7 @@ $('bkFile').onchange=async()=>{const f=$('bkFile').files[0];$('bkFile').value=''
     const n={};for(const k of Object.keys(D))if(k in j.settings&&typeof j.settings[k]===typeof D[k])n[k]=j.settings[k];
     S={...D,...S,...n,...keep};save();toast('Settings loaded. Reloading…');setTimeout(()=>location.reload(),800)}
   catch(e){toast('That file isn’t a Voicebox settings file.')}};
-$('qFx').checked=!!S.fxAlerts;$('qFx').onchange=()=>{S.fxAlerts=S.fxParticles=S.fxChime=$('qFx').checked;save();syncUI()};
+$('fxSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.fxAlerts=S.fxParticles=S.fxChime=b.dataset.v==='1';save();syncUI();if(S.fxAlerts&&window.VBFX)try{$('fxTests').querySelector('[data-fx=sub]').click()}catch(x){}});
 $('dlGo').onclick=()=>{S.dlOk=true;save();dlSync();aiState='idle';aiPreload()};
 /* voice gallery: hear every Hebrew voice from short embedded samples before anything downloads (#makesamples builds the samples) */
 const VBGallery=(()=>{
