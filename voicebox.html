@@ -558,6 +558,9 @@ details.grp[open]{padding-bottom:14px}
 [dir=rtl] .q .t,[dir=rtl] .q .m,[dir=rtl] .presets button,[dir=rtl] textarea,[dir=rtl] input,[dir=rtl] #cMsg,[dir=rtl] #cName{unicode-bidi:plaintext}
 [dir=rtl] .stage{direction:ltr}
 [dir=rtl] header{direction:ltr}[dir=rtl] header .hbtn{direction:rtl}
+.nudge{position:relative;animation:nudge 1.4s ease-in-out infinite;box-shadow:0 0 0 2px var(--accent,#e5484d)}
+@keyframes nudge{0%,100%{box-shadow:0 0 0 2px var(--accent,#e5484d),0 0 0 0 rgba(229,72,77,.55)}50%{box-shadow:0 0 0 2px var(--accent,#e5484d),0 0 0 10px rgba(229,72,77,0)}}
+@media(prefers-reduced-motion:reduce){.nudge{animation:none}}
 </style>
 </head>
 <body>
@@ -667,7 +670,7 @@ details.grp[open]{padding-bottom:14px}
   <div class="tab" data-t="connect">
     <p class="intro">Connect your channel so Voicebox can read chat, subs and Kicks.</p>
     <p class="note" id="netNote" hidden>This preview can't reach chat. Open the <b>voicebox.html</b> file in Chrome to connect for real.</p>
-    <div class="row"><div><label for="kick">Kick channel</label><input id="kick" placeholder="yourchannel" autocomplete="off"></div><div style="flex:0 1 140px"><label for="kickId">Chatroom ID</label><input id="kickId" inputmode="numeric" placeholder="automatic"></div><button id="kkBtn" style="flex:0 0 auto">Connect</button></div>
+    <div class="row" id="kickRow"><div><label for="kick">Kick channel</label><input id="kick" placeholder="yourchannel" autocomplete="off"></div><div style="flex:0 1 140px"><label for="kickId">Chatroom ID</label><input id="kickId" inputmode="numeric" placeholder="automatic"></div><button id="kkBtn" style="flex:0 0 auto">Connect</button></div>
     <p class="note" id="kickErr" hidden style="color:#ff8a8d"></p>
     <p class="note" id="kickHelp" hidden>Kick blocked the automatic lookup, so the chatroom ID is needed once. Open <a id="kickLink" href="https://kick.com/" target="_blank" rel="noopener">your channel's info page</a>, press Ctrl+F, search for <b>"chatroom":{"id":</b> and paste the number after it into <b>Chatroom ID</b>, then press Connect. It's saved after that.</p>
     <div class="row sp"><div><label for="twitch">Twitch channel</label><input id="twitch" placeholder="yourchannel" autocomplete="off"></div><button id="twBtn" style="flex:0 0 auto">Connect</button></div>
@@ -2792,7 +2795,7 @@ window.VB_TOUR_HE={
  who:{title:'בחר מי מוקרא',body:'בחר מי יכול לגרום לקול לדבר. ברירת המחדל היא <b>מודים ואנשים שבחרת</b>, ורק כשהם כותבים <b>!tts</b> בהתחלה. לחץ על האפשרות שאתה רוצה. בוטים כמו <b>BotRix</b> אף פעם לא מוקראים.',doneText:'נשמר',hint:'אפשר להוסיף אנשים אחר כך בהגדרות, בלשונית מי מוקרא.'},
  voice:{title:'בחר קול שנשמע אנושי',body:'בחר מי מקריא <b>עברית</b> ומי מקריא <b>אנגלית</b>, ולחץ <b>השמע</b>. הפס מראה את ההורדה בפעם הראשונה (קול שוקל 60 עד 200MB, ואז הוא נשמר על המחשב). השורה מתחתיו תמיד אומרת איזה קול באמת מדבר.',doneText:'נשמע טוב'},
  look:{title:'עצב את השכבה בשידור',body:'זה משנה את <b>כרטיס ההודעה שהצופים רואים בשידור</b> ב-OBS, לא את המראה של האפליקציה. בחר <b>עיצוב</b> ותראה את התצוגה מאחור משתנה. מתחת אפשר לקבוע אנימציית כניסה, מיקום, גודל, צבע וויזואליזציה.',doneText:'נראה טוב'},
- fx:{title:'שמע מנוי או קיקים',body:'כשמישהו נרשם, נותן מנויים במתנה או שולח קיקים, Voicebox מקריא את זה בקול. התראות קופצות וצלילים <b>כבויים</b>, כי כלי ההתראות שלך כבר עושים את זה (אפשר להפעיל אותם ממש למעלה). לחץ על כפתור כדי לשמוע אחד.',doneText:'יפה'},
+ fx:{title:'שמע מנוי או קיקים',body:'כשמישהו נרשם, נותן מנויים במתנה או שולח קיקים, Voicebox מקריא את זה בקול ומציג התראה קצרה על המסך (אפשר לכבות את ההתראות ממש למעלה). לחץ על כפתור כדי לראות ולשמוע אחת.',doneText:'יפה'},
  obs:{title:'שים את זה בשידור',body:'לחץ <b>העתק קישור ל-OBS</b>. ב-OBS, הוסף מקור <b>Browser</b>, הדבק את הקישור ככתובת, קבע <b>1920 × 1080</b>, וסמן <b>Control audio via OBS</b>. הקישור מכיל את ההגדרות והמפתחות שלך, אז לעולם אל תציג אותו בשידור.',doneText:'הקישור הועתק'},
  live:{title:'אתה מוכן',body:'ההודעות עומדות בתור כאן. השתמש ב<b>השהה</b> וב<b>דלג</b> מתי שתרצה, או כתוב שורה משלך מתחת לתצוגה. מודים יכולים לכתוב <b>!skip</b> בצ\'אט. לחץ <b>איך משתמשים</b> כדי להריץ את ההדרכה שוב.'}
 };
@@ -3738,7 +3741,8 @@ const test=t=>{if(cur)skip();const was=paused;paused=false;add({name:'Voice test
 $('testBtn').onclick=()=>{T.tested=true;test('Hey chat, this is how I sound.')};
 $('testHe').onclick=()=>{T.tested=true;test('היי צ\'אט, ככה אני נשמע. תודה שאתם פה!')};
 $('twBtn').onclick=()=>{if(conns.tw){conns.tw.close();conns.tw=null}else conns.tw=twitch();btnTxt()};
-$('kkBtn').onclick=async()=>{if(conns.kk){conns.kk.close();conns.kk=null;return btnTxt()}conns.kk=await kick();btnTxt()};
+$('kick').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('kkBtn').click()}});
+$('kkBtn').onclick=async()=>{$('kkBtn').classList.remove('nudge');if(conns.kk){conns.kk.close();conns.kk=null;return btnTxt()}conns.kk=await kick();btnTxt()};
 $('tpBtn').onclick=()=>{if(conns.tp){conns.tp.close();conns.tp=null}else conns.tp=tips();btnTxt()};
 $('queue').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=+b.dataset.id;
   if(b.dataset.a==='rm')Q=Q.filter(x=>x.id!==id);if(b.dataset.a==='ok'){const it=Q.find(x=>x.id===id);if(it)it.ok=true}render();pump()});
@@ -3786,10 +3790,10 @@ function tourSteps(){
   const netTip=canNet?'':'<br><br>You’re in the preview, which can’t reach chat. You can still try everything else; connect for real from the voicebox.html file.';
   return [
   {id:'hi',title:'Let’s set you up',body:'This tour sets Voicebox up for real. Each step points at the exact spot, and you do it yourself in the app while I watch. It takes about two minutes.',target:null,optional:true},
-  {id:'connect',title:'Connect your chat',target:'#kick',before(){openSet('connect')},
+  {id:'connect',title:'Connect your chat',target:'#kickRow',before(){openSet('connect');$('kkBtn').classList.add('nudge')},
    body:'Type your <b>Kick</b> channel name and press <b>Connect</b> (Twitch works the same, one row down). The dot at the top turns green once it’s live. Subs, gifted subs and Kicks are then caught automatically.'+netTip,
    done:()=>!!(conns.kk||conns.tw),doneText:'Chat connected',optional:true,hint:'Your channel name is the last part of your Kick link.'},
-  {id:'who',title:'Choose who gets read',target:'#whoSeg',before(){closeSet()},
+  {id:'who',title:'Choose who gets read',target:'#whoSeg',before(){closeSet();$('kkBtn').classList.remove('nudge')},
    body:'Pick who can make the voice talk. The default is <b>mods and people you choose</b>, and only when they type <b>!tts</b> first. Tap the option you want. Bots like <b>BotRix</b> are never read.',
    done:()=>T.who,doneText:'Saved',optional:true,hint:'Add your chosen people later under Settings, then Who and what.'},
   {id:'voice',title:'Pick a voice that sounds human',target:'.vpanel',before(){closeSet()},
@@ -3799,7 +3803,7 @@ function tourSteps(){
    body:'This changes the <b>message card viewers see on your stream</b> in OBS, not how this app looks. Pick a <b>theme</b> and watch the preview behind change. Below it you can set the entrance animation, position, size, colour and visualizer.',
    done:()=>T.theme,doneText:'Looking good',optional:true},
   {id:'fx',title:'Hear a sub or Kicks',target:'#fxTests',before(){openSet('look')},
-   body:'When someone subs, gifts subs or sends Kicks, Voicebox reads it out loud. Pop-up alerts and sounds are <b>off</b>, since your alert tools already do that (you can turn them on just above). Press a button to hear one.',
+   body:'When someone subs, gifts subs or sends Kicks, Voicebox reads it out loud. It also shows a short pop-up on stream (you can turn pop-ups off just above). Press a button to see and hear one.',
    done:()=>T.fx,doneText:'Nice',optional:true},
   {id:'obs',title:'Put it on stream',target:'#obsBtn',before(){closeSet()},
    body:'Press <b>Copy OBS link</b>. In OBS, add a <b>Browser</b> source, paste the link as the URL, set <b>1920 × 1080</b>, and tick <b>Control audio via OBS</b>. The link holds your settings and keys, so never show it on stream.'+(canNet?'':'<br><br>This button works from the voicebox.html file.'),
@@ -3812,7 +3816,7 @@ function startTour(){
   let st=tourSteps();if(VBI18N.lang==='he'&&window.VB_TOUR_HE)st=st.map(x=>({...x,...(VB_TOUR_HE[x.id]||{})}));
   VBTour.start(st,{onFinish:tourDone,onSkip:tourDone,lang:VBI18N.lang});
 }
-function tourDone(){try{localStorage.setItem('voicebox.tut','1')}catch(e){}}
+function tourDone(){$('kkBtn').classList.remove('nudge');try{localStorage.setItem('voicebox.tut','1')}catch(e){}}
 $('tutBtn').onclick=()=>{closeSet();startTour()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSet()});
 
