@@ -2754,7 +2754,7 @@ window.VB_HE={
 "Type your Kick channel first.":"כתוב קודם את ערוץ ה-Kick.","Type your Twitch channel first.":"כתוב קודם את ערוץ ה-Twitch.",
 "The voice is still loading. This line plays as soon as it’s ready (progress is in the Voice box).":"הקול עדיין נטען. השורה תתנגן ברגע שהוא מוכן (ההתקדמות מופיעה בתיבת הקול).",
 "The free AI voices can’t load in this preview. Open the voicebox.html file.":"קולות ה-AI החינמיים לא נטענים בתצוגה המקדימה. פתח את הקובץ voicebox.html.",
-"No Hebrew voice could play. Pick a natural Hebrew voice in Settings, then Voice (Microsoft Azure or Google Cloud), or use Edge.":"אף קול עברי לא התנגן. בחר קול עברי בהגדרות, בלשונית קול, או השתמש ב-Edge.",
+"This Hebrew line couldn’t play yet. Press Download the voices in the Voice box (or Hear), and the Israeli voices will read it.":"השורה בעברית עוד לא יכלה להתנגן. לחץ הורד את הקולות בתיבת הקול (או השמע), והקולות הישראליים יקריאו אותה.",
 "Loading voices for the first time…":"טוען קולות בפעם הראשונה…",
 "the download was blocked or cut off":"ההורדה נחסמה או נקטעה",
 "Tips":"תרומות","· reading now":"· מקריא עכשיו","waiting for approval":"מחכה לאישור","Replay":"נגן שוב","Resume":"המשך","Nothing queued. Chat, tips and your own messages land here.":"התור ריק. צ'אט, תרומות והודעות שלך יופיעו כאן.","Nothing yet.":"עוד אין כלום.","Manual":"ידני","Tip":"טיפ","Alba, Scottish woman":"אלבה, אישה מסקוטלנד","Shaul":"שאול","Noa":"נועה","Omer":"עומר","Liat":"ליאת","Anna":"אנה","Alba":"אלבה","Michael":"מייקל","Lin":"לין","Hyper Shaul":"שאול ההיפר","Sleepy Noa":"נועה המנומנמת","The Commander":"המפקד","Captain Liat":"הקברניטית ליאת","DJ Noa":"די-ג'יי נועה","Hebrew pronunciation":"הגייה עברית","English pronunciation":"הגייה אנגלית","English pronunciation data":"נתוני הגייה אנגלית","the voice encoder":"מקודד הקול"
@@ -3310,7 +3310,7 @@ function play(it){
     const st=steps[i];
     if(st.k==='browser'){
       if(it.he&&!browserVoice('',true)){
-        toast(canNet?'No Hebrew voice could play. Pick a natural Hebrew voice in Settings, then Voice (Microsoft Azure or Google Cloud), or use Edge.':'Hebrew can’t play in this preview. Open the voicebox.html file, or use Edge, which has Hebrew voices built in.');
+        toast(canNet?'This Hebrew line couldn’t play yet. Press Download the voices in the Voice box (or Hear), and the Israeli voices will read it.':'Hebrew can’t play in this preview. Open the voicebox.html file, or use Edge, which has Hebrew voices built in.');
         return setTimeout(end,2500);
       }
       return speakBrowser(it,pre,my,end,start);
@@ -3737,7 +3737,7 @@ const VBGallery=(()=>{
 window.VBGallery=VBGallery;
 $('dlLight').onclick=()=>{S.dlOk=true;S.vhe={...S.vhe,ai:'he:shaul'};save();fillVoices();dlSync();aiState='idle';aiPreload()};
 $('playBtn').onclick=togglePause;$('skipBtn').onclick=skip;$('clearBtn').onclick=()=>{Q=[];render()};
-const test=t=>{if(cur)skip();const was=paused;paused=false;add({name:'Voice test',text:t},true);paused=was;render()};
+const test=t=>{if(S.prov==='ai'&&!S.dlOk&&canNet&&!OBS){S.dlOk=true;save();dlSync();aiState='idle';aiPreload()}if(cur)skip();const was=paused;paused=false;add({name:'Voice test',text:t},true);paused=was;render()};
 $('testBtn').onclick=()=>{T.tested=true;test('Hey chat, this is how I sound.')};
 $('testHe').onclick=()=>{T.tested=true;test('היי צ\'אט, ככה אני נשמע. תודה שאתם פה!')};
 $('twBtn').onclick=()=>{if(conns.tw){conns.tw.close();conns.tw=null}else conns.tw=twitch();btnTxt()};
