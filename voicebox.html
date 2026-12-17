@@ -2845,7 +2845,7 @@ const OV=[['British',[['Brian','Brian, man'],['Amy','Amy, woman'],['Emma','Emma,
 const SEV=OV.flatMap(g=>g[1].map(x=>x[0]));
 const isHe=t=>(String(t).match(/[\u0590-\u05FF]/g)||[]).length>(String(t).match(/[A-Za-z]/g)||[]).length;
 const RULES0={broadcaster:'off',mod:'cmd',vip:'off',sub:'off',chosen:'cmd',everyone:'off'};
-const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:[]},ven:{ai:'en_US-ryan-medium',se:'Brian',edge:'',az:'',gc:'',el:''},vhe:{ai:'he:omer',se:'g:iw',edge:'',az:'',gc:'',el:''},myVoices:[],voiceV:4,modCmds:true,viewerVoice:true,setupDone:false,autoHe:true,rate:1,pitch:1,vol:1,randomVoice:false,readName:true,
+const D={prov:'ai',provV:3,keys:{az:'',gc:'',el:''},azReg:'',vl:{az:[],gc:[],el:[]},ven:{ai:'en_US-ryan-medium',se:'Brian',edge:'',az:'',gc:'',el:''},vhe:{ai:'he:omer',se:'g:iw',edge:'',az:'',gc:'',el:''},myVoices:[],voiceV:4,modCmds:true,viewerVoice:true,setupDone:false,autoHe:true,rate:1,pitch:1,vol:1,randomVoice:false,readName:false,
   ...RULES0,rulesV:2,chosenList:'',cmd:'!tts',cool:0,approve:false,
   bitsOn:true,bitsMin:100,rewardsOn:true,rewardName:'tts, text to speech',bots:'botrix, kickbot, kicklet, botisimo, nightbot, streamelements, streamlabs, moobot, fossabot, wizebot, sery_bot',skipCmds:true,botRelay:'',kicksOn:true,kicksMin:1,tipsOn:true,tipsMin:1,subsOn:true,readEmpty:true,
   twitch:'',kick:'',kickId:'',kickChan:'',kickKey:'',tipProv:'none',tipTok:'',autoConn:true,
@@ -2866,6 +2866,7 @@ if(S.provV!==3){if(S.prov==='se'||S.prov==='edge')S.prov='ai';S.provV=3}
 /* v6: Voicebox is TTS-only by default; the streamer's own alert tools handle pop-ups and sounds */
 if(S.fxV!==3){S.fxAlerts=S.fxParticles=S.fxChime=true;S.fxV=3} /* itay: pop-ups on by default, Voicebox replaces BotRix alerts */
 /* v9: fewer, better voices; Hebrew moves to the real Israeli studio voices once */
+if(S.nameV!==1){S.readName=false;S.nameV=1} // itay: don't say who sent it (can be turned back on in Voice)
 if(S.voiceV!==4){if(!/^he:(omer|liat|noa|my:)/.test(S.vhe.ai||''))S.vhe.ai='he:omer';S.voiceV=4}
 if(!Array.isArray(S.myVoices))S.myVoices=[];
 /* ask before any voice downloads; people who already used Voicebox (or OBS links) have the voices */
@@ -3010,7 +3011,7 @@ function f2wav(x,sr){
   return b;
 }
 const heTxt=t=>t.replace(/\d+(?:[.,]\d+)?/g,m=>heNum(parseFloat(m.replace(',','')))).replace(/%/g,' אחוז');
-window.VBVoiceTools={get VBPlay(){return VBPlay},stretch,f2wav,wav2f,aiVoice:id=>aiVoice(id)};
+window.VBVoiceTools={get VBPlay(){return VBPlay},stretch,f2wav,wav2f,aiVoice:id=>aiVoice(id),segs:(t,he)=>aiSegs(t,he,"x").map(g=>(g.he?"HE":"EN")+"["+g.text+"]")};
 /* streaming player: each piece of a line plays as soon as it is made, so speech starts right away */
 const VBPlay=(()=>{
   let ctx=null;
@@ -3075,6 +3076,8 @@ aiStream.speed=1;
 function aiSegs(text,he,name,ov){
   const en=aiVoice(ov&&ov.en||pickVoice('ai',name,false));let hv=aiVoice(ov&&ov.he||S.vhe.ai||D.vhe.ai);if(hv.eng!=='piper')hv=aiVoice('he:shaul');
   const runs=[];let curL=he?'he':'en';
+  // a word that mixes scripts ("ב-level", "GGים") is split, so each part goes to the voice that can say it
+  text=String(text).replace(/([\u05D0-\u05EA])[-\u05BE]?(?=[A-Za-z])/g,'$1 ').replace(/([A-Za-z])-?(?=[\u05D0-\u05EA])/g,'$1 ');
   for(const w of text.split(/(\s+)/)){
     const L=/[\u05D0-\u05EA]/.test(w)?'he':/[A-Za-z]/.test(w)?'en':null;
     if(L)curL=L;const l=L||curL;
@@ -3349,8 +3352,16 @@ function mark(n){
 /* ---------- speech ---------- */
 function prefixFor(it){
   if(!S.readName||it.announce||it.src==='Manual'&&it.name==='Streamer'||it.name==='Voice test')return '';
-  if(it.he)return it.amt?`${it.amt} מ${it.name}: `:`הודעה מ${it.name}: `;
-  return it.amt?`${it.name} sent ${it.amt}: `:`${it.name} says: `;
+  const n=spokenName(it.name),heN=/[\u05D0-\u05EA]/.test(n);
+  // a Latin name next to Hebrew gets its own word ("מאת"), so the English voice says it instead of it being dropped
+  if(it.he)return it.amt?`${it.amt} ${heN?'מ'+n:'מאת '+n}: `:`הודעה ${heN?'מ'+n:'מאת '+n}: `;
+  return it.amt?`${n} sent ${it.amt}: `:`${n} says: `;
+}
+/* usernames as people would say them: yoni_g99 -> yoni g, BigTipper -> Big Tipper */
+function spokenName(x){
+  let n=String(x||'').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_\-.]+/g,' ');
+  const nd=n.replace(/\d+/g,' ');if(/[\p{L}]/u.test(nd))n=nd;
+  n=n.replace(/\s+/g,' ').trim();return n||String(x||'Someone');
 }
 let warnedNet=false;const warnedP={};
 function play(it){
