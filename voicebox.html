@@ -3625,6 +3625,28 @@ $('vHe').addEventListener('change',()=>{S.vhe={...S.vhe,[S.prov]:$('vHe').value}
 $('themeGrid').innerHTML=VB_THEMES.map(t=>`<button data-th="${t.id}" title="${esc(t.desc)}"><span class="sw" style="--bg:${t.swatch.bg};--fg:${t.swatch.fg};font-family:'${t.font||'Inter Tight'}',Rubik,sans-serif">Aa שלום</span><b>${esc(t.name)}</b></button>`).join('');
 $('themeGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.theme=b.dataset.th;T.theme=true;save();syncUI();
   const it=cur||Q[0]||H[0];if(it&&!cur){$('card').classList.remove('show');showCard(it);mark(-1)}});
+/* hover a theme: the overlay preview plays a sample message in that theme, with its entrance and words lighting up */
+{let hvT=null,hvTh=null,hadCard=false;
+ const demo=()=>VBI18N.lang==='he'?{name:'yoni_g',src:'Kick',he:true,amt:'',text:'מה קורה חברים, איזה כיף שבאתם לסטרים היום!'}:{name:'yoni_g',src:'Kick',he:false,amt:'',text:'GG chat, that clutch was actually insane!'};
+ function hv(th){
+   if(cur||th===hvTh)return;hvTh=th;clearInterval(hvT);
+   const st=$('stage');st.className=st.className.replace(/\bth-\S+/,'th-'+th);
+   const c=$('card');c.classList.remove('show');void c.offsetWidth;
+   showCard(demo());mark(-1);let n=-1;
+   hvT=setInterval(()=>{n++;mark(n);if(n>=words.length)clearInterval(hvT)},260);
+ }
+ function out(){
+   if(hvTh==null)return;hvTh=null;clearInterval(hvT);if(cur)return;
+   syncUI();const c=$('card');
+   const it=hadCard&&(Q[0]||H[0]);if(it){showCard(it);mark(-1)}else{c.classList.remove('show');$('idle').classList.remove('hide')}
+ }
+ const g=$('themeGrid');
+ g.addEventListener('pointerover',e=>{const b=e.target.closest('button');if(!b)return;if(hvTh==null)hadCard=$('card').classList.contains('show');hv(b.dataset.th)});
+ g.addEventListener('pointerleave',out);
+ g.addEventListener('focusin',e=>{const b=e.target.closest('button');if(b){if(hvTh==null)hadCard=$('card').classList.contains('show');hv(b.dataset.th)}});
+ g.addEventListener('focusout',e=>{if(!g.contains(e.relatedTarget))out()});
+ g.addEventListener('click',()=>{hvTh=null;clearInterval(hvT)},true);
+}
 $('enter').innerHTML=VB_ENTRANCES.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('');
 $('enter').addEventListener('change',()=>{if(cur)return;const c=$('card');c.classList.remove('show');setTimeout(()=>c.classList.add('show'),450)});
 $('fxTests').addEventListener('click',e=>{const b=e.target.closest('button[data-fx]');if(!b)return;T.fx=true;const k=b.dataset.fx;
